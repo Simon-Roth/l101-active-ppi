@@ -42,7 +42,7 @@ probability. We replay this design on three fully annotated language pairs of WM
 corrected with the metric COMET-22 (uniform PPI++) and selection without weights, as in WMT25.
 Fitted on one language pair, the predictor saves \val{min-save-generic} to \val{max-save-generic}\% of the
 annotations that uniform PPI++ needs for the same precision on all three, while selection exaggerates the
-differences between systems. Based on an error analysis we can conclude what limts the predictor. 
+differences between systems. Based on an error analysis we can conclude what limits the predictor. 
 COMET-22 lowers its score for
 a major error by only a fraction of the human penalty. However, detectors of such error types add nothing. Even the error marks of other raters, an upper bound for such detectors, add little,
 indicating that most of what the predictor misses is particular to a single rating.
@@ -685,7 +685,7 @@ detectors add nothing to the predictor, but even the error marks of two other ra
 \val{dev-others-any-gain} points to the saving, so most of what the predictor misses is therefore particular to a single rating.
 
 For MT campaigns these answers to our questions lead to a clear recommendation. A campaign that reports scores for its test set should draw
-the segments to annotate with known probabilities. The probabilities are best set by a predictor of the metric error such as ours rather
+the segments to annotate with known probabilities and weight scores by their inverse. The probabilities are best set by a predictor of the metric error such as ours rather
 than by a utility. Moreover, as annotations from a campaign are often used again later for a different purpose
 \citep[e.g.,][]{lavie-etal-2025-findings}, the campaign should also publish the probabilities for each segment with its scores. Then its
 annotations can be reused by weighting them to stand in
