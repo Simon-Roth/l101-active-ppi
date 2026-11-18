@@ -19,6 +19,7 @@ docs/past_projects/
 
 # Paper
 paper/*.pdf
+!paper/paper.pdf
 paper/*.aux
 paper/*.log
 paper/*.bbl
