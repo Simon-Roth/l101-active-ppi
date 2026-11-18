@@ -1,0 +1,14 @@
+{
+ "dev-ppsr": "0.140",
+ "dev-lambda": "3.7",
+ "dev-one-slope-loss": "0.6",
+ "dev-per-pair-mse-change": "0.2",
+ "dev-divide-n-loss": "3.0",
+ "dev-ppi-gain": "15.5",
+ "dev-corr-across": "0.60",
+ "dev-corr-within": "0.39",
+ "dev-half-mqm": "1.88",
+ "dev-rest-mqm": "0.80",
+ "dev-half-errors": "57",
+ "dev-rest-errors": "40"
+}

@@ -1,0 +1,29 @@
+# Environment
+.venv/
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Data (downloaded via scripts/download_data.sh, never committed)
+data/*
+!data/README.md
+
+# Local reference material, never committed
+reading_list/
+docs/past_projects/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Paper
+paper/*.pdf
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out
+paper/*.synctex.gz

@@ -1,0 +1,27 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{en$\rightarrow$de} & \multicolumn{3}{c}{zh$\rightarrow$en} & \multicolumn{3}{c}{en$\rightarrow$ru} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Strategy & RMSE & Rank & Cov. & RMSE & Rank & Cov. & RMSE & Rank & Cov. \\
+\midrule
+\multicolumn{10}{l}{\emph{50\% budget}} \\
+1 Uniform sample, human scores only & 0.067 & 97.0 & 95 & 0.119 & 96.4 & 95 & 0.117 & 98.3 & 95 \\
+2 Uniform sample, PPI++ & 0.062 & 97.1 & 95 & 0.113 & 96.5 & 95 & 0.111 & 98.4 & 95 \\ \addlinespace
+3 Select by diversity & 0.260 & 95.6 & 44 & 0.333 & 96.7 & 58 & 0.330 & 95.2 & 49 \\
+4 Select by MetricVar & 0.395 & 95.6 & 34 & 0.768 & 98.9 & 32 & 0.614 & 96.2 & 28 \\ \addlinespace
+5 Sample by diversity & 0.058 & 97.4 & 95 & 0.109 & 96.7 & 95 & 0.109 & 98.5 & 95 \\
+6 Sample by MetricVar & 0.055 & 97.6 & 95 & 0.098 & 97.2 & 95 & 0.103 & 98.6 & 95 \\
+7 Sample by generic predictor & 0.051 & 97.9 & 95 & 0.085 & 97.8 & 95 & 0.093 & 98.7 & 95 \\
+8 Sample by predictor with detectors & 0.051 & 97.9 & 95 & 0.086 & 97.7 & 95 & 0.095 & 98.7 & 95 \\
+\midrule
+\multicolumn{10}{l}{\emph{25\% budget}} \\
+1 Uniform sample, human scores only & 0.116 & 94.2 & 95 & 0.207 & 92.8 & 95 & 0.202 & 96.7 & 95 \\
+2 Uniform sample, PPI++ & 0.107 & 94.4 & 95 & 0.196 & 93.0 & 95 & 0.192 & 96.8 & 95 \\ \addlinespace
+3 Select by diversity & 0.338 & 93.4 & 58 & 0.271 & 91.2 & 88 & 0.424 & 91.4 & 68 \\
+4 Select by MetricVar & 0.801 & 97.8 & 34 & 1.278 & 97.8 & 31 & 1.056 & 92.4 & 30 \\ \addlinespace
+5 Sample by diversity & 0.103 & 94.7 & 95 & 0.193 & 93.3 & 95 & 0.189 & 96.8 & 95 \\
+6 Sample by MetricVar & 0.099 & 94.9 & 95 & 0.181 & 93.7 & 95 & 0.183 & 96.9 & 95 \\
+7 Sample by generic predictor & 0.095 & 95.3 & 95 & 0.164 & 94.5 & 95 & 0.172 & 97.2 & 95 \\
+8 Sample by predictor with detectors & 0.094 & 95.3 & 95 & 0.166 & 94.4 & 95 & 0.174 & 97.1 & 95 \\
+\bottomrule
+\end{tabular}

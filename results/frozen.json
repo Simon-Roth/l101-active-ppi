@@ -1,0 +1,71 @@
+{
+  "bootstrap": 1000,
+  "budgets": [
+    0.25,
+    0.5
+  ],
+  "development_pair": "en-de",
+  "metric": "COMET-22-refA",
+  "replays": 2000,
+  "rules": {
+    "MetricVar": {
+      "beta": [
+        0.655893
+      ],
+      "signals": [
+        "spread"
+      ],
+      "tau": 0.0
+    },
+    "detectors": {
+      "beta": [
+        0.278502,
+        0.359357,
+        0.201658,
+        0.230588,
+        0.267123,
+        -0.032197,
+        0.024081
+      ],
+      "signals": [
+        "length",
+        "level",
+        "spread",
+        "diversity",
+        "copied",
+        "shortened",
+        "lengthened"
+      ],
+      "tau": 0.0
+    },
+    "diversity": {
+      "beta": [
+        0.439592
+      ],
+      "signals": [
+        "diversity"
+      ],
+      "tau": 0.0
+    },
+    "generic": {
+      "beta": [
+        0.341509,
+        0.374562,
+        0.208397,
+        0.281628
+      ],
+      "signals": [
+        "length",
+        "level",
+        "spread",
+        "diversity"
+      ],
+      "tau": 0.0
+    }
+  },
+  "seed": 0,
+  "test_pairs": [
+    "zh-en",
+    "en-ru"
+  ]
+}

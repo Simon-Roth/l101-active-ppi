@@ -1,0 +1,51 @@
+"""The loader: what is kept, the seal on the test pairs, the error annotations of the development pair."""
+import numpy as np
+import pytest
+
+from ppi_mt import data
+
+
+def test_development_pair_loads_in_full():
+    c = data.load("en-de")
+    assert c.h.shape == c.m.shape == c.outputs.shape == (1315, 14)      # the counts of Gao et al. (2026), Table 1
+    assert not any(s.startswith("ref") for s in c.systems)
+    assert c.h.max() <= 0 and np.isfinite(c.m).all()
+    assert len(c.source) == len(c.doc) == len(c.domain) == 1315 and (c.words > 0).all()
+
+
+def test_test_pairs_are_sealed(monkeypatch):
+    monkeypatch.delenv("PPI_MT_UNSEAL", raising=False)
+    for lp, shape in [("zh-en", (1875, 14)), ("en-ru", (1315, 15))]:
+        c = data.load(lp)
+        assert c.sealed and c.h is None and c.m.shape == shape
+        with pytest.raises(PermissionError):
+            data.mqm_errors(c)
+
+
+def test_errors_add_up_to_the_scores():
+    c = data.load("en-de")
+    e = data.mqm_errors(c)
+    total = np.zeros(c.h.shape)
+    np.add.at(total, (e.i.to_numpy(), e.s.to_numpy()), e.penalty.to_numpy())
+    assert np.mean(np.isclose(-total, c.h)) > 0.99                      # a handful of scores were capped by WMT
+    assert set(e.severity) == {"major", "minor"}
+    assert {"mistranslation", "untranslated", "omission", "addition"} <= set(e.type)
+    assert all(e.text.str.len() >= 0)
+
+
+def test_scores_of_an_annotation_round_are_minus_the_penalties():
+    c = data.load("en-de")
+    assert np.mean(np.isclose(data.mqm_scores(c, 1), c.h)) > 0.99       # the official scores, rebuilt
+    second = data.mqm_scores(c, 2)                                      # the same translations, another rater
+    assert second.shape == c.h.shape and second.max() <= 0 and not np.allclose(second, c.h)
+    assert np.corrcoef(second.mean(0), c.h.mean(0))[0, 1] > 0.9         # the two raters agree about the systems
+
+
+def test_another_metric_of_the_bundle():
+    c = data.load("en-de")
+    assert np.array_equal(data.metric_scores(c, data.METRIC), c.m)
+    chrf = data.metric_scores(c, "chrF-refA")
+    assert chrf.shape == c.m.shape and np.isfinite(chrf).all() and not np.allclose(chrf, c.m)
+    names = data.metric_names("en-de")
+    assert data.METRIC in names and "chrF-refA" in names and "COMETKiwi-src" in names
+    assert not any(name.endswith("-refB") for name in names)            # one reference only

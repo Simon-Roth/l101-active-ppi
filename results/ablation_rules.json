@@ -1,0 +1,22 @@
+{
+  "MetricAvg and MetricVar": {
+    "beta": [
+      0.569438,
+      0.232403
+    ],
+    "signals": [
+      "level",
+      "spread"
+    ]
+  },
+  "length and diversity": {
+    "beta": [
+      0.553975,
+      0.588662
+    ],
+    "signals": [
+      "length",
+      "diversity"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{en$\rightarrow$de} & \multicolumn{2}{c}{zh$\rightarrow$en} & \multicolumn{2}{c}{en$\rightarrow$ru} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Design & Segments & Saved & Segments & Saved & Segments & Saved \\
+\midrule
+\multicolumn{7}{l}{\emph{50\% budget}} \\
+Reference: uniform sample, human mean (strategy 1) & 658 &  & 938 &  & 658 &  \\
+Correction only: uniform sample, PPI++ (strategy 2) & 602 & 8.4 & 888 & 5.3 & 621 & 5.6 \\
+Sampling only, by length and diversity (no metric) & 581 & 11.7 & 778 & 17.0 & 576 & 12.4 \\
+Sampling only, by MetricAvg and MetricVar & 564 & 14.2 & 765 & 18.4 & 574 & 12.6 \\
+Sampling only, by the generic predictor (all four signals) & 548 & 16.6 & 739 & 21.2 & 555 & 15.6 \\
+Both: generic predictor, PPI++ (strategy 7) & 506 & 23.0 & 691 & 26.3 & 526 & 20.0 \\
+\addlinespace Sampling only (generic) minus correction only (points) & \multicolumn{2}{r}{$+8.2$ [4.5, 11.3]} & \multicolumn{2}{r}{$+15.9$ [12.5, 18.8]} & \multicolumn{2}{r}{$+10.0$ [5.5, 13.8]} \\
+Metric signals alone minus correction only (points) & \multicolumn{2}{r}{$+5.8$ [2.7, 8.5]} & \multicolumn{2}{r}{$+13.1$ [9.8, 15.9]} & \multicolumn{2}{r}{$+7.0$ [3.3, 10.2]} \\
+Metric signals added minus correction only (points) & \multicolumn{2}{r}{$-3.5$ [$-$5.3, $-$1.5]} & \multicolumn{2}{r}{$-1.0$ [$-$2.5, 0.4]} & \multicolumn{2}{r}{$-2.4$ [$-$4.1, $-$0.7]} \\
+\midrule
+\multicolumn{7}{l}{\emph{25\% budget}} \\
+Reference: uniform sample, human mean (strategy 1) & 329 &  & 469 &  & 329 &  \\
+Correction only: uniform sample, PPI++ (strategy 2) & 289 & 12.1 & 433 & 7.7 & 302 & 8.2 \\
+Sampling only, by length and diversity (no metric) & 290 & 11.6 & 389 & 17.0 & 288 & 12.4 \\
+Sampling only, by MetricAvg and MetricVar & 282 & 14.2 & 383 & 18.4 & 287 & 12.6 \\
+Sampling only, by the generic predictor (all four signals) & 274 & 16.6 & 369 & 21.3 & 278 & 15.6 \\
+Both: generic predictor, PPI++ (strategy 7) & 243 & 26.1 & 337 & 28.2 & 256 & 22.1 \\
+\addlinespace Sampling only (generic) minus correction only (points) & \multicolumn{2}{r}{$+4.5$ [0.7, 7.6]} & \multicolumn{2}{r}{$+13.6$ [9.9, 16.6]} & \multicolumn{2}{r}{$+7.4$ [2.9, 11.2]} \\
+Metric signals alone minus correction only (points) & \multicolumn{2}{r}{$+2.1$ [$-$1.0, 4.9]} & \multicolumn{2}{r}{$+10.7$ [7.1, 13.6]} & \multicolumn{2}{r}{$+4.4$ [0.7, 7.6]} \\
+Metric signals added minus correction only (points) & \multicolumn{2}{r}{$-7.1$ [$-$9.2, $-$4.9]} & \multicolumn{2}{r}{$-3.4$ [$-$5.3, $-$1.7]} & \multicolumn{2}{r}{$-5.0$ [$-$6.9, $-$3.2]} \\
+\bottomrule
+\end{tabular}

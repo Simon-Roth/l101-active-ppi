@@ -1,0 +1,14 @@
+# Direct dependencies, with the versions the results were produced with (Python 3.13, Linux).
+# Install with: pip install -r requirements.txt
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+sacrebleu==2.6.0          # chrF between system outputs (the diversity signal)
+nbconvert==7.17.2         # to run the notebooks from the command line
+ipykernel==7.4.0
+pytest==9.2.0
+
+# This repo's own package (ppi_mt/), editable so code changes apply without reinstalling
+-e .
