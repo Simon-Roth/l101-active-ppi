@@ -72,7 +72,7 @@ however, spends as many annotations where the metric is right as where it is wro
 
 We study a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
 prediction-powered inference. Instead of a uniform sample, segments are drawn at random with unequal
-probabilities, higher where a \emph{predictor} trained on earlier annotations expects a model to be wrong about
+probabilities, higher where a \emph{predictor} trained on earlier annotations expects a model, here the metric (Section~\ref{sec:method}), to be wrong about
 the human scores. Each
 annotated segment is weighted by the inverse of its probability. For a model fixed before annotation, the
 estimate is \emph{unbiased} for any positive probabilities, and
@@ -149,7 +149,7 @@ annotated segments happen to have lower metric scores than the test set, their h
 well, and the \emph{metric correction} $\hat\lambda(\bar m_s - \tilde m_s)$ raises the estimate.
 
 Eq.~\ref{eq:estimate} differs from the estimator of \citeauthor{pmlr-v235-zrnic24a} in two things. First, the slope of the rescaled metric
-is fitted on each draw, so the model is not fixed beforehand. This mirrors
+is fitted on each draw (segments of one random sample), so the model is not fixed beforehand. This mirrors
 PPI++ \citep{angelopoulos2023ppipp} and \citet{gao-etal-2026-metrics} and is sensible for MT, because the number of MQM
 points per unit of COMET-22 is unknown before annotation and differs between language pairs
 (e.g., on our data \val{en-de-lambda} on \EnDe, \val{zh-en-lambda} on \ZhEn{} and \val{en-ru-lambda} on \EnRu). We fit the slope by weighted
