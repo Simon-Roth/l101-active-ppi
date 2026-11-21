@@ -4,7 +4,8 @@
 Counted: the abstract and the main text (Introduction to Conclusion), section by section. Not counted: tables,
 figures and their captions (reported separately), displayed equations, the references and the appendix.
 A number (\\val{key}) and an inline formula count as one word each. A citation is counted twice over: as one
-word, as texcount does, and as the three to four words it prints ("Zouhar et al., 2025").
+word, and as the three to four words it prints ("Zouhar et al., 2025"). texcount counts a citation, a \\ref
+and an inline formula as no word, and headings not at all, so its count is lower.
 
 The table printed here is a cautious count. The count that the paper states is that of texcount, the usual
 tool for LaTeX ("words in text": abstract and main text; headings, captions, formulas, references and appendix
