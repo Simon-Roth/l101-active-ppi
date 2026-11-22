@@ -43,8 +43,8 @@ uniform sampling with prediction-powered inference (PPI++) and with deterministi
 segments, as in WMT25. Fitted on one language pair, the predictor saves \val{min-save-generic} to
 \val{max-save-generic}\% of the annotated segments that uniform PPI++ needs for the same precision on all three.
 An error analysis shows that COMET-22 registers untranslated text and omissions only a third to a half as much as
-mistranslations. Yet giving the predictor signals of where such errors are likely, and even the major-error marks
-of two other expert raters, adds little to the saving. On \EnDe{}, most of what the predictor misses is
+mistranslations on \EnDe{}. Yet giving the predictor signals of where such errors are likely, and even the major-error marks
+of two other expert raters, adds little to the saving. Most of what the predictor misses is
 therefore particular to the one annotation whose scores are estimated.
 
 \end{abstract}
@@ -70,7 +70,7 @@ that a metric such as COMET-22 \citep{rei-etal-2022-comet} gives to every transl
 \citep[prediction-powered inference, PPI++;][]{angelopoulos2023ppi, angelopoulos2023ppipp}, which we call \emph{uniform PPI++}. A uniform sample,
 however, spends as many annotations where the metric is right as where it is wrong.
 
-We study a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
+That is why we study a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
 prediction-powered inference. Instead of a uniform sample, segments are drawn at random with unequal
 probabilities, higher where a \emph{predictor} trained on earlier annotations expects a model, here the metric (Section~\ref{sec:method}), to be wrong about
 the human scores. Each
@@ -108,8 +108,7 @@ for example with a predictor of where
 an LLM judge and human raters disagree \citep{wang-etal-2026-human-anchored}.
 Within MT, \citet{saldias-fuentes-etal-2022-toward} estimated the MQM score of one system with a stratified sampling approach and a metric correction, 
 which lowered the error of the estimate by up to 20\%
-against uniform sampling. We found no work that compares MT systems on segments sampled with unequal probabilities and corrects the
-estimate for these probabilities.
+against uniform sampling. We found no work that compares MT systems on segments as we do using active statistical inference.
 
 \paragraph{Errors of metrics.} Challenge sets such as ACES
 \citep{amrhein-etal-2022-aces, moghe-etal-2025-machine}, DEMETR \citep{karpinska-etal-2022-demetr} and
@@ -117,7 +116,7 @@ QEbreak \citep{silchenko-2026-qebreak} test
 metrics mostly on artificially constructed errors.
 On real MQM data, metrics have been tested on whether they separate
 good or error-free translations from the rest
-\citep{agrawal-etal-2024-automatic-metrics, perrella-etal-2024-beyond}. We extend this work in more detail by measuring on real annotations how strongly the score of COMET-22 reacts to a single
+\citep{agrawal-etal-2024-automatic-metrics, perrella-etal-2024-beyond}. We extend prior work by measuring on real annotations how strongly the score of COMET-22 reacts to a single
 error, depending on its type and severity.
 
 \section{Method}\label{sec:method}
@@ -475,27 +474,25 @@ predictor of the metric error saves considerably more.
 
 \paragraph{Why the predictor succeeds.} Strategy 7 uses the metric both to correct the estimate and to set the probabilities. 
 Table~\ref{tab:decomposition} separates the two effects at the 25\% budget with an ablation.
-Against strategy 1, the average of a uniform sample, correction only is uniform PPI++, sampling only draws by
+The baseline is strategy 1, the average of a uniform sample. Correction only is uniform PPI++, sampling only draws by
 the generic predictor without the correction, and both together is strategy 7.
-Choosing the segments saves more than correcting the estimate.
+We find that choosing the segments saves more than correcting the estimate.
 Over the three pairs, sampling only saves \val{min-quarter-sampling-minus-correction} to
 \val{max-quarter-sampling-minus-correction} points more than correction only, and the 95\% interval of this
 difference excludes zero on every pair at both budgets.
-Used only for choosing the segments, the metric also saves more than used only for correction, except on
-\EnDe{}, where the difference is within noise. Can this be explained?
+Except on \EnDe{} at the 25\% budget, used only for choosing the segments, the metric also saves more than used only for correction. Can this be explained?
 
 The reason lies in what each use needs from the metric. The metric correction can use only what the metric
-knows about which of two translations of a segment is better (Section~\ref{sec:method}), and by the measure of \citet{gao-etal-2026-metrics} this is relatively little.
-The saving ratio is only \val{zh-en-ppsr} to \val{en-de-ppsr} (Table~\ref{tab:data}). In contrast, the sampling only needs to know which segments are hard, that is, where the human differences vary most. 
+knows about which of two translations of a segment is better (Section~\ref{sec:method}). This is by the measure of \citet{gao-etal-2026-metrics} this is relatively little,
+as the saving ratio is only \val{zh-en-ppsr} to \val{en-de-ppsr} (Table~\ref{tab:data}). In contrast, the sampling only needs to know which segments are hard, that is, where the human differences vary most. 
 Thus, a predictor whose only signal is
 MetricAvg (Table~\ref{tab:signals}) saves \val{dev-alone-level}\% against uniform PPI++ on
 \EnDe, most of the \val{en-de-save-generic}\% that the four signals reach together
 (Table~\ref{tab:coefficients}). A campaign can therefore get most of the saving from scores it computes anyway, the
 mean metric score of each segment, by sampling or correcting with it.
-If the metric is absent, length and diversity are also a good stand-in. Alone they save
+If the metric is absent, length and diversity are also a good stand-in, which alone save
 \val{min-quarter-sampling-no-metric-saving} to \val{max-quarter-sampling-no-metric-saving}\% against the plain
-average, and added to them, the two metric signals gain less than the correction saves, indicating that the
-signals overlap.
+average.
 
 \begin{table}[tb]
 \centering\small
@@ -531,7 +528,7 @@ example, registers more than its penalty on \EnDe{} and \EnRu{} from few transla
 Section~\ref{sec:results} showed that the predictor draws most of its saving from knowing which segments are hard. We now ask
 whether knowing which errors the metric is more likely to miss can improve our results further (Q2). We proceed in two steps. We first measure how much of an MQM penalty
 COMET-22 registers, by error type and severity, and compare it to a second human rater. We then add detectors for the types
-it registers little to the predictor and compare them with the error marks of other raters. These serve as a reference point for the detectors.
+it registers little to the predictor and compare them with the error marks of other raters.
 
 
 \begin{table}[tb]
@@ -574,8 +571,7 @@ without its error the translation would score like them. The drop is
 multiplied by $\hat\lambda$ to put it on the MQM scale. We say that
 the metric \emph{registers} this many points of the penalty (Table~\ref{tab:registered}).
 
-As $\hat\lambda$ is a least-squares slope, any scorer that agrees only partly with the human scores registers less than the penalty, so we compare error types and a second rater (Table~\ref{tab:registered}).
-Of the 5 points of a major mistranslation, it registers only \val{min-reg-major-mistranslation} to
+Of the 5 points of a major mistranslation, the metric registers only \val{min-reg-major-mistranslation} to
 \val{max-reg-major-mistranslation}. For major untranslated
 text and omissions, it registers even less. On average, the MQM penalties of a major error are \val{min-ratio-mqm} to \val{max-ratio-mqm} times
 those of a minor one, but COMET-22 lowers its score only \val{min-ratio-metric} to \val{max-ratio-metric}
@@ -606,8 +602,8 @@ separates the severities less well.
 We add a detector for each of three error types that COMET-22 registers little
 (Table~\ref{tab:registered}): \emph{copied} for untranslated text, \emph{shortened} for omissions and
 \emph{lengthened} for additions (Table~\ref{tab:signals}). 
-Each detector measures how the systems differ (Table~\ref{tab:signals}), because $R_i$ depends only on the
-differences between them. For instance, a name that every system leaves untranslated changes no difference, and so no $R_i$.
+Each detector measures how the systems differ (Table~\ref{tab:signals}).
+For instance, a name that every system leaves untranslated (copied) should not change the difference between systems, and so no $R_i$.
 
 \paragraph{Savings.}
 With all three added to the generic predictor (strategy 8), the saving against
@@ -638,20 +634,17 @@ the predictor, and better detectors could add little.
 \section{Limitations}\label{sec:limitations}
 
 \paragraph{Scope.} The study only replays one year of WMT with one annotation protocol and three language pairs. The
-predictor carried over to the two held-out pairs, but other years and pairs, for instance with fewer resources,
+predictor carried over to the two held-out pairs, but other years and pairs
 may differ systematically. Our results should be tested on them. 
-Also, a valuable extension we have not explored would be to combine our probabilities with the stratified sampling of \citet{saldias-fuentes-etal-2022-toward}, sampling by our probabilities within each stratum.
+Also, a valuable extension would be to combine our probabilities with the stratified sampling of \citet{saldias-fuentes-etal-2022-toward}, sampling by our probabilities within each stratum.
 While the choice of metric matters less for
 our results (Appendix, Table~\ref{tab:metrics}), it remains open whether other metrics
 register the error types as COMET-22 does. Knowing potential differences would tell a campaign which metric suits the
 errors that matter most to it. 
-The most important limit of our analysis is the number of raters for our error analysis. Only
+However, the most important limit of our analysis is the number of raters for our error analysis. Only
 \EnDe{} has repeated annotations, so the comparison with a second rater, and with it the reference point for detectors in
 Section~\ref{sec:limits}, rests on one language pair, and two of its findings hold only with B or C as the target.
 Repeated annotations on more pairs would make our conclusions more reliable.
-Furthermore, like any campaign, we estimate what full annotation by its own raters would give. Even full
-annotation differs between groups of raters, an error that no strategy removes. As the marks of the two other
-raters show (Section~\ref{sec:limits}), this disagreement also limits the predictor.
 
 \paragraph{Technical choices.} The guarantees cited in Section~\ref{sec:intro} assume a fixed model, and the
 intervals are asymptotic. That is why our changes to the estimate rest on the replay. Moreover, the sampling minimises the variance
@@ -668,7 +661,7 @@ rough model that \citet{zouhar-etal-2025-select} fitted to another protocol, it 
 to \val{max-save-generic-time}\% against uniform PPI++, close to its saving in segments. If cost were strictly
 proportional to length, only \val{min-save-generic-words} to \val{max-save-generic-words}\%
 would remain, and sampling by MetricVar would save more (Appendix, Table~\ref{tab:savings}). 
-Measuring the actual cost is a promising next step.
+Thus, measuring the actual cost is a necessary next step to validate our gains.
 
 \section{Conclusion}\label{sec:conclusion}
 
@@ -677,16 +670,17 @@ Measuring the actual cost is a promising next step.
 one language pair, saves \val{min-save-generic} to \val{max-save-generic}\% of the annotated segments that uniform
 PPI++ needs for the same precision on three language pairs. 
 Moreover, sampling by the predictor without the metric correction already saves more than the metric correction with a uniform sample.
-Sampling only has to know which segments are hard, which length, diversity and COMET-22 itself signal well, 
+We find that sampling only has to know which segments are hard, which length, diversity and COMET-22 itself signal well, 
 while the correction has to know which of two translations is better.
 
 \emph{Q2.} COMET-22 registers untranslated text and omissions only a third to a half as much as mistranslations,
-and with B or C as the target, a second rater registers untranslated text more. The three
-detectors add nothing to the predictor on \EnDe{} and make it slightly worse on the held-out pairs, and even
+and in multiple cases a second rater registers untranslated text more. The three
+detectors add nothing to the predictor on \EnDe{} and make it slightly worse on the held-out pairs.
+Even
 the major-error marks of two other raters add only \val{dev-others-any-gain} points to the saving, so most of
 what the predictor misses is particular to a single annotation.
 
-For MT campaigns, this leads to a clear recommendation. A campaign that reports scores for its test set should draw
+For MT campaigns, our work leads to a clear recommendation. A campaign that reports scores for its test set should draw
 the segments to annotate with known probabilities and weight scores by their inverse. If annotation is paid per segment, the probabilities are best set by a predictor of the metric error such as ours rather
 than by a utility. Moreover, as annotations from a campaign are often used again later for a different purpose
 \citep[e.g.,][]{lavie-etal-2025-findings}, the campaign should also publish the probabilities for each segment with its scores. Then its
