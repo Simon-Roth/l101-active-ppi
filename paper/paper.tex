@@ -70,7 +70,7 @@ that a metric such as COMET-22 \citep{rei-etal-2022-comet} gives to every transl
 \citep[prediction-powered inference, PPI++;][]{angelopoulos2023ppi, angelopoulos2023ppipp}, which we call \emph{uniform PPI++}. A uniform sample,
 however, spends as many annotations where the metric is right as where it is wrong.
 
-That is why we study a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
+This motivates a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
 prediction-powered inference. Instead of a uniform sample, segments are drawn at random with unequal
 probabilities, higher where a \emph{predictor} trained on earlier annotations expects a model, here the metric (Section~\ref{sec:method}), to be wrong about
 the human scores. Each
@@ -480,10 +480,13 @@ We find that choosing the segments saves more than correcting the estimate.
 Over the three pairs, sampling only saves \val{min-quarter-sampling-minus-correction} to
 \val{max-quarter-sampling-minus-correction} points more than correction only, and the 95\% interval of this
 difference excludes zero on every pair at both budgets.
-Except on \EnDe{} at the 25\% budget, used only for choosing the segments, the metric also saves more than used only for correction. Can this be explained?
+This also holds for the metric alone. If the predictor uses only the two metric signals, MetricAvg and
+MetricVar (Table~\ref{tab:signals}), the metric saves more by choosing the segments than by correcting
+the estimate. The one exception is \EnDe{} at the 25\% budget, where the difference is within noise.
+Why is choosing worth more than correcting?
 
 The reason lies in what each use needs from the metric. The metric correction can use only what the metric
-knows about which of two translations of a segment is better (Section~\ref{sec:method}). This is by the measure of \citet{gao-etal-2026-metrics} this is relatively little,
+knows about which of two translations of a segment is better (Section~\ref{sec:method}). This is by the measure of \citet{gao-etal-2026-metrics} relatively little,
 as the saving ratio is only \val{zh-en-ppsr} to \val{en-de-ppsr} (Table~\ref{tab:data}). In contrast, the sampling only needs to know which segments are hard, that is, where the human differences vary most. 
 Thus, a predictor whose only signal is
 MetricAvg (Table~\ref{tab:signals}) saves \val{dev-alone-level}\% against uniform PPI++ on
