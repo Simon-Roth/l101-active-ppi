@@ -16,7 +16,7 @@ comes.
 
 ## The judge
 
-A large language model, used in an interactive session. It saw only the instructions below
+A large language model (Opus 5.5), used in separate sessions. It saw only the instructions below
 and the sample file: not the sampling scores, not the group of a segment, not the human or
 metric scores, not the translations, and not the paper. It read the Chinese sources in Chinese. Its labels are
 in `results/predictor_labels.csv`; notebook 04 joins them with the groups and writes the table of the paper.
@@ -24,12 +24,12 @@ The labels were made once and were not revised after the groups were joined.
 
 ## The instructions, verbatim
 
-You are given source segments from a machine translation test set (English or Chinese; the target language is
-German or Russian for the English sources and English for the Chinese ones). Read each segment as a translator
+You are given a source segment from a machine translation test set (English or Chinese; the target language is
+German or Russian for the English sources and English for the Chinese ones). Read a segment as a translator
 would and label it. You see only the source text. Label every segment on its own; do not guess what the labels
 will be used for.
 
-For each segment give:
+For a segment give:
 
 - `complete` (1/0): 1 if the segment is one or more complete grammatical sentences; 0 if it is a fragment, a
   heading or title, a list item, a product listing or a string of keywords.
@@ -51,7 +51,7 @@ For each segment give:
 - `reason`: at most twelve words on what makes it easy or hard.
 
 Write the result as a CSV file with the columns `id, complete, routine, names, terms, idiom, nonstandard,
-context, complex, difficulty, reason`, one row per segment, all 240 segments, in the order of the ids.
+context, complex, difficulty, reason`, one row per segment.
 
 ## Check against a human reader (fixed before any human label was made)
 
