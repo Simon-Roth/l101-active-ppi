@@ -1,6 +1,7 @@
 """Sampling probabilities from a score, and what a sampling rule saves (paper, Section 3).
 
-A rule gives every segment a score u_i > 0, its guess of how large the error of the metric is on the segment.
+A rule gives every segment a score u_i > 0, its guess, up to a constant, of the square root of the expected metric
+error R_i of the segment (paper, Eq. 4).
 As in batch active inference (Zrnic and Candès, 2024, Algorithm 1), the probabilities are proportional to the
 score, mixed with uniform probabilities,
 
@@ -10,10 +11,11 @@ scaled so that they sum to the budget n, and capped at one. tau = 1 is uniform s
 probability above tau * n / N, however wrong the score is. The share tau tuned on the development pair is zero
 for every rule of the paper, so its probabilities are proportional to the scores (paper, Section 4).
 
-One probability has to serve all system pairs. The score that makes the summed variance of all pair estimates
-smallest is the square root of the metric error R of `estimator.metric_error` (Angelopoulos et al., 2025,
-Proposition 6; Imberg et al., 2023, Algorithm 1, which also gives the capping used here). R needs the human
-scores, so a rule can only use a prediction of it (`predictor`).
+One probability has to serve all system pairs, so, as Schnabel et al. (2016) do when they compare ranking
+functions, a rule should make the summed variance of all pair estimates small. The score that makes it
+smallest is the square root of the metric error R of `estimator.metric_error` (Imberg et al., 2023,
+Proposition 1 and Algorithm 1, which also gives the capping used here; Angelopoulos et al., 2025,
+Proposition 6). R needs the human scores, so a rule can only use a prediction of it (`predictor`).
 
 The measure of a rule is the share of annotations it saves: uniform sampling with n annotations reaches a
 certain summed variance; the rule reaches the same with fewer, n', and saves 1 - n' / n.

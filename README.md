@@ -44,17 +44,17 @@ read (`ppi_mt/data.py`).
 ## Tests
 
 ```bash
-python -m pytest -q                  # 44 tests, under a minute
+python -m pytest -q                  # 63 tests, under a minute
 ```
 
 ## Reproduce the paper
 
-Run the four notebooks in this order, each from top to bottom. Notebook 03 writes `results/frozen.json`, and
+Run the five notebooks in this order, each from top to bottom. Notebook 03 writes `results/frozen.json`, and
 notebook 04 refuses to run if its sha256 is not the one above. Notebook 03 also writes
 `results/ablation_rules.json`, two predictors that notebook 04 needs for the ablation in Table 5.
 
 ```bash
-for n in 01_select_or_sample 02_error_types 03_predictor 04_test; do
+for n in 01_select_or_sample 02_error_types 03_predictor 04_test 05_llm_check; do
     jupyter nbconvert --to notebook --execute --inplace notebooks/$n.ipynb
 done
 cd paper
@@ -86,12 +86,16 @@ in the last digits of a floating-point number between machines.
 | Table 14, the savings in segments, time and words | `04_test` §3 | `tab_savings.tex` |
 | Table 15, error types on the held-out pairs | `04_test` §5 | `tab_types_test.tex` |
 | Table 16, other metrics on en→de | `03_predictor` §7 | `tab_metrics.tex` |
-| Numbers in the text | all four, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
+| Table 17, the language model's labels of Table 12 against a human reader | `05_llm_check` §4 | `tab_llm_check.tex` |
+| Numbers in the text | all five, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
 
 One input of Table 12 is not computed by the notebooks: the labels that a language model, used as a judge, gave
 to 240 source segments (`results/predictor_labels.csv`). How the segments were drawn, the prompt and what the
 judge saw are in [`docs/llm_check.md`](docs/llm_check.md); notebook 04 checks that the labels belong to the
-sample it draws.
+sample it draws. Notebook 05 checks two of these labels, idiom and routine, against a human reader who labelled a random 60
+of the English source texts (`results/human_check_en_subset_blind.csv`, the file the reader was given, and
+`results/human_check_en_subset.csv`, the labels); the texts and the rule were fixed in `docs/llm_check.md` before
+the labelling.
 
 ## Layout
 
@@ -104,13 +108,16 @@ ppi_mt/          the code, one module per step, each with its formula in the doc
    predictor     the log-linear predictor (Eq. 4), the freeze, and what the predictor finds
    errors        what the metric registers of each MQM error type; detectors; a second rater
    evaluate      the replay, selection, bootstrap over documents, the split of the saving
+   agreement     a language model against a human reader: agreement, rates at equal length, prediction-powered rates
    figures       numbers, tables and figures on their way into the paper
 tests/           pytest checks of every module
 notebooks/       01 select or sample (en→de) · 02 error types (en→de) · 03 predictor and freeze (en→de) ·
-                 04 all three pairs; the only notebook that reads the held-out human scores
+                 04 all three pairs; the only notebook that reads the held-out human scores ·
+                 05 the language model's labels of Table 12 against a human reader
 results/         cached signals, the frozen predictors, the numbers and tables behind the paper (tracked)
 paper/           paper.tex, paper.pdf, custom.bib; numbers.tex, tables/ and figures/ are written by the notebooks
-docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 12 (sample, prompt, what the judge saw)
+docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 12 (sample, prompt, what the judge saw,
+                 the check against a human reader)
 scripts/         download_data.sh, wordcount.py
 data/            the downloaded data (not tracked)
 ```

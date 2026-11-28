@@ -2,26 +2,37 @@
 
 A campaign has N segments and S systems; h[i, s] is the human score of system s on segment i and m[i, s] its
 metric score. Segment i is annotated with probability pi[i], independently of the other segments, and then has
-human scores for all S systems. The annotated segments get the weights w_i = 1 / pi_i. The estimate of the mean
-human score of system s over all N segments is
+human scores for all S systems. An annotated segment gets the weight w_i = 1 / pi_i, a segment that is not
+annotated the weight 0. The estimate of the mean human score of system s over all N segments is
 
-    theta_s = h~_s + lam * (mbar_s - m~_s),                                                          (Eq. 1)
+    theta_s = lam * mbar_s + sum_i w_i (h_is - lam * m_is) / sum_i w_i
+            = hw_s + lam * (mbar_s - mw_s),                                                          (Eq. 1)
 
-where h~_s and m~_s are weighted means over the annotated segments (the weighted sum divided by the sum of the
-weights), mbar_s is the mean of the metric over all N segments, and lam is the weighted least-squares slope of the
-human on the metric differences between two systems, pooled over all pairs (`slope`). The estimate of the
-difference between systems a and b is theta_a - theta_b.
+where hw_s and mw_s are the weighted means of the human and the metric scores over the annotated segments (the
+weighted sum divided by the sum of the weights), mbar_s is the mean of the metric over all N segments, and lam is
+the weighted least-squares slope of the human on the metric differences between two systems, pooled over all
+pairs (`slope`). The estimate of the difference between systems a and b is theta_a - theta_b.
 
-Nothing here is new. Zrnic and Candès (2024, Eq. 1) divide by N and keep the model, here lam * m, fixed; their
-estimate is then exactly unbiased. Fitting lam on the sample, as PPI++ (Angelopoulos et al., 2024) and Gao et al.
-(2026) do, and dividing by the sum of the weights make Eq. 1 the regression estimator of survey sampling, which
-is approximately unbiased (Särndal et al., 1992). With equal probabilities Eq. 1 is the estimator of Gao et al.
-with one slope instead of one per pair (`estimate` with per_pair=True gives theirs). For a fixed test set its
-variance for the pair (a, b) is, to first order (Imberg et al., 2023, Eqs. 7 and 9),
+Nothing here is new. Eq. 1 is prediction-powered inference in the form that Datta and Polson (2026, arXiv v2,
+Sec. 2.2) give for unequal probabilities: the weighted sums are divided by the sum of the weights (the Hájek form,
+the weighted sample mean of Särndal et al., 1992, Sec. 5.7). Zrnic and Candès (2024, Eq. 1) divide by N and keep
+the model fixed; their estimate is then exactly unbiased. Here the model is the metric rescaled by lam, fitted on
+the sample as in PPI++ (Angelopoulos et al., 2026) and Gao et al. (2026); with the fitted slope, and with the
+division by the sum of the weights, which adds a bias of order 1/n (Datta and Polson, Sec. 2.3), the estimate is
+unbiased only approximately. With equal
+probabilities the weighted means are the plain means of the sample (Datta and Polson, Eq. 2.5), as in the
+estimator of Gao et al.; with their unlabelled set taken to be the rest of the test set, and their slope written
+for the metric mean over all segments, `estimate` with per_pair=True is their estimator (tests/test_estimator.py).
+For a fixed test set the variance for the pair (a, b) is approximately (Särndal et al., 1992, Result 5.7.1, for
+independent sampling)
 
     V_ab = 1/N^2 * sum_i (1/pi_i - 1) * (r_ia - r_ib)^2,                                             (Eq. 2)
 
-with r the residuals of the fit on all N segments (`residuals`). Summed over all pairs,
+with r the residuals of the fit on all N segments (`residuals`), so that the residuals of a pair are measured
+from their mean: a part that is the same on every segment is recovered exactly, because the weighted mean of a
+constant is that constant (Särndal et al., Example 5.7.1), as in the variance of Sawade et al. (2012, Lemma 3). `estimate` returns the
+estimate of V_ab from the annotated segments, Eq. 2.13 of Datta and Polson, which the paper uses for the intervals.
+Summed over all pairs,
 
     sum_ab V_ab = 1/N^2 * sum_i (1/pi_i - 1) * R_i,     R_i = sum_ab (r_ia - r_ib)^2 = S * sum_s r_is^2,
 
@@ -59,8 +70,11 @@ def slope(h: np.ndarray, m: np.ndarray, w: np.ndarray = None) -> float:
 
 def pair_slopes(h: np.ndarray, m: np.ndarray, w: np.ndarray = None) -> np.ndarray:
     """(K,) one least-squares slope per pair of systems, in the order of `pairs`: the human difference on the
-    metric difference, each measured from its mean (weights w per segment). These are the slopes of Gao et al.
-    (2026, Eq. 4); the paper uses them only to check what one slope for all pairs costs."""
+    metric difference, each measured from its mean (weights w per segment). With a uniform sample these are the
+    slopes of Gao et al. (2026, Theorem 2), covariance and variance both on the annotated segments, written for the
+    metric mean over all segments (their factor 1 + L/U then drops out). Their Algorithm 3 takes the variance over
+    all segments instead; in the replay of uniform PPI++ on en-de that changes the mean squared error by at most
+    0.5%, against 0.2% here. The paper uses these slopes only to check what one slope for all pairs costs."""
     w = np.ones(len(h)) if w is None else w
     a, b = pairs(h.shape[1])
     d, g = h[:, a] - h[:, b], m[:, a] - m[:, b]
@@ -83,7 +97,8 @@ def metric_error(h: np.ndarray, m: np.ndarray = None, centred: bool = True, per_
     systems on segment i, summed over all pairs. Without a metric (m=None) it is the same sum for the human
     scores alone, which is what human-only evaluation has to average out.
 
-    Two variants for the checks of the estimate (paper, Table 10). per_pair=True rescales the metric with one
+    Two variants for the checks of the estimate: per_pair=True for one slope per pair (paper, Table 10) and
+    centred=False for the division by N (paper, Section 3). per_pair=True rescales the metric with one
     slope per pair (`pair_slopes`) and sums the squared residuals of the pairs. centred=False does not measure the
     residuals from their mean over the test set: R_i = sum_ab e_iab^2, the metric error of an estimate that divides
     by N with the slope fixed (Zrnic and Candès, 2024, Eq. 1)."""
@@ -106,10 +121,11 @@ def estimate(h: np.ndarray, m: np.ndarray, pi: np.ndarray, m_bar: np.ndarray, us
         m_bar    (S,) mean metric score of each system over all N segments of the campaign
 
     Returns (diff, var, lam): the estimated difference of every pair (a, b) in the order of `pairs`, the estimate
-    of its variance (Eq. 2 with the residuals of the annotated segments, each counted 1/pi_i times), and the
+    of its variance (Eq. 2 with the residuals of the annotated segments, each counted 1/pi_i times, measured from
+    their weighted mean and divided by the squared sum of the weights: Datta and Polson, 2026, Eq. 2.13), and the
     slope. With use_metric=False the slope is zero and the estimate is the weighted mean of the human scores.
-    With per_pair=True every pair gets its own slope (`pair_slopes`), as in Gao et al. (2026, Eq. 4), and lam is
-    the (K,) array of these slopes.
+    With per_pair=True every pair gets its own slope (`pair_slopes`), as in Gao et al. (2026, Eq. 4 with the slope
+    of their Theorem 2), and lam is the (K,) array of these slopes.
     """
     w = 1.0 / pi
     a, b = pairs(h.shape[1])

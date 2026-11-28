@@ -3,9 +3,10 @@
 `registered` asks, for one kind of error at a time: MQM takes off a fixed number of points for it; by how much
 does the metric lower its score? The comparison is made inside a source segment, between a translation with
 exactly one marked error and the error-free translations of the same source, so that the difficulty of the
-segment cancels. The metric's drop is put on the MQM scale with the slope lam of the estimator (Eq. 1), because
-that is the scale on which prediction-powered inference uses the metric: what the rescaled metric does not
-register of a penalty is left for the human annotations to correct.
+segment cancels. The metric's drop is put on the MQM scale with the slope lam of the whole test set, which the
+slope of the estimator (Eq. 1) estimates, because that is the scale on which prediction-powered inference uses
+the metric: what the rescaled metric does not register of a penalty is left for the human annotations to
+correct.
 
 lam is fitted to all translations at once. The share registered, averaged over all errors, is therefore tied to
 the overall fit; what the table shows is which error types lie above and which below that average.
@@ -37,7 +38,8 @@ TYPES = ["mistranslation", "untranslated", "omission", "addition"]      # accura
 def _single(c: Campaign, errors: pd.DataFrame, keep: np.ndarray = None) -> pd.DataFrame:
     """One row per translation with exactly one marked error that has an error-free translation of the same
     source (with a different text) to compare with: its segment i, the severity, type and penalty of the error,
-    and the drop, the mean metric score of the error-free translations minus that of the translation."""
+    and the drop, the mean metric score of the error-free translations minus that of the translation. A critical
+    error (only en-ru has them) counts as major, as in the official scores (Freitag et al., 2022) and in `major`."""
     errors = errors[errors.penalty > 0]
     count = errors.groupby(["i", "s"]).size()
     rows = []
@@ -46,11 +48,30 @@ def _single(c: Campaign, errors: pd.DataFrame, keep: np.ndarray = None) -> pd.Da
             continue
         free = (c.h[e.i] == 0) & (c.outputs[e.i] != c.outputs[e.i, e.s])
         if free.any():
-            rows.append((e.i, e.severity, e.type, e.penalty, c.m[e.i, free].mean() - c.m[e.i, e.s]))
+            severity = "major" if e.severity == "critical" else e.severity
+            rows.append((e.i, severity, e.type, e.penalty, c.m[e.i, free].mean() - c.m[e.i, e.s]))
     return pd.DataFrame(rows, columns=["i", "severity", "type", "penalty", "drop"])
 
 
-def registered(c: Campaign, errors: pd.DataFrame, min_n: int = 30, keep: np.ndarray = None) -> pd.DataFrame:
+def _resampled(c: Campaign, d: pd.DataFrame, codes: np.ndarray, k: int, reps: int, seed: int):
+    """Resamples of whole documents (`evaluate.resamples`) for the rows d of `_single`: the (reps,) slopes fitted
+    afresh on each resample, and the (reps, k) mean drops of the rows with group code 0..k-1 (rows with code k are
+    left out). A row counts as often as its segment is drawn; its drop is a comparison inside its segment, so it
+    does not change when the segment is drawn again."""
+    seg, drop = d["i"].to_numpy(), d["drop"].to_numpy()
+    slopes, means = [], []
+    for idx in resamples(c.doc, reps, seed):
+        w = np.bincount(idx, minlength=len(c.h))[seg].astype(float)
+        total = np.bincount(codes, weights=w * drop, minlength=k + 1)[:k]
+        count = np.bincount(codes, weights=w, minlength=k + 1)[:k]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            means.append(total / count)                      # nan for a group that the resample does not contain
+        slopes.append(slope(c.h[idx], c.m[idx]))
+    return np.array(slopes), np.array(means)
+
+
+def registered(c: Campaign, errors: pd.DataFrame, min_n: int = 30, keep: np.ndarray = None, reps: int = 0,
+               seed: int = 0, draws: bool = False):
     """One row per (severity, error type) with at least `min_n` usable translations. With `keep`, an (N, S)
     mask, only the translations where it is True are used as translations with an error.
 
@@ -63,7 +84,14 @@ def registered(c: Campaign, errors: pd.DataFrame, min_n: int = 30, keep: np.ndar
                     the direction of the reaction, whatever its size
         registered  lam * drop: the drop on the MQM scale
         share       registered / penalty
-        se          standard error of `registered`
+        se          standard error of `registered`. With reps > 0 it is the standard deviation over `reps`
+                    resamples of whole documents, with the slope fitted afresh in each (`_resampled`), as for every
+                    other interval of the paper. With reps = 0 it is lam * sd / sqrt(n), which treats the
+                    translations as independent; several translations of one source share their comparison, so
+                    this is too small (on en-de by a factor of 1.2 to 2.1).
+
+    With draws=True and reps > 0, also returns the (reps, rows) table of the resampled `registered`, from which
+    intervals for comparisons between rows follow (e.g. the ratio of two rows in each resample).
     """
     _, lam = residuals(c.h, c.m)
     d = _single(c, errors, keep)
@@ -72,21 +100,51 @@ def registered(c: Campaign, errors: pd.DataFrame, min_n: int = 30, keep: np.ndar
     out["registered"] = lam * out["drop"]
     out["share"] = out["registered"] / out["penalty"]
     out["se"] = lam * out.pop("sd") / np.sqrt(out["n"])
-    return out[out.n >= min_n].sort_values(["severity", "n"], ascending=[True, False])
+    out = out[out.n >= min_n].sort_values(["severity", "n"], ascending=[True, False])
+    if not reps:
+        return out
+    rows = list(out.index)
+    code = {key: j for j, key in enumerate(rows)}
+    codes = np.array([code.get((sev, typ), len(rows)) for sev, typ in zip(d.severity, d.type)])
+    slopes, means = _resampled(c, d, codes, len(rows), reps, seed)
+    boot = pd.DataFrame(slopes[:, None] * means, columns=out.index)
+    out["se"] = boot.std(ddof=1).to_numpy()
+    return (out, boot) if draws else out
 
 
-def severity_ratio(c: Campaign, errors: pd.DataFrame) -> dict:
+def contrast(table: pd.DataFrame, draws: pd.DataFrame, num: tuple, den: tuple, kind: str = "ratio"):
+    """(value, lo, hi): the ratio (kind="ratio") or the difference (kind="difference") of the rows `num` and `den`
+    of `registered`, with its 95% percentile interval over the resampled values in `draws` (`registered` with
+    draws=True); None if either row is missing."""
+    if num not in table.index or den not in table.index:
+        return None
+    a, b = table.loc[num, "registered"], table.loc[den, "registered"]
+    value, resampled = (a / b, draws[num] / draws[den]) if kind == "ratio" else (a - b, draws[num] - draws[den])
+    lo, hi = np.nanpercentile(resampled, [2.5, 97.5])
+    return float(value), float(lo), float(hi)
+
+
+def severity_ratio(c: Campaign, errors: pd.DataFrame, reps: int = 0, seed: int = 0) -> dict:
     """Major against minor errors, over all error types. For the translations with exactly one major error, and
     for those with exactly one minor error: the mean drop of the metric on the MQM scale (registered) and the
     mean penalty. `ratio metric` says how many times as much the metric lowers its score for a major as for a
-    minor error, `ratio MQM` how many times as much the penalties take off."""
+    minor error, `ratio MQM` how many times as much the penalties take off. With reps > 0, also the 95%
+    percentile interval of `ratio metric` over resamples of whole documents (`ratio metric lo`, `... hi`)."""
     every = registered(c, errors, min_n=1)
     _, lam = residuals(c.h, c.m)
     mean = lambda sev, col: np.average(every.loc[sev, col], weights=every.loc[sev, "n"])
-    return {"major registered": lam * mean("major", "drop"), "major penalty": mean("major", "penalty"),
-            "minor registered": lam * mean("minor", "drop"), "minor penalty": mean("minor", "penalty"),
-            "ratio metric": mean("major", "drop") / mean("minor", "drop"),
-            "ratio MQM": mean("major", "penalty") / mean("minor", "penalty")}
+    out = {"major registered": lam * mean("major", "drop"), "major penalty": mean("major", "penalty"),
+           "minor registered": lam * mean("minor", "drop"), "minor penalty": mean("minor", "penalty"),
+           "ratio metric": mean("major", "drop") / mean("minor", "drop"),
+           "ratio MQM": mean("major", "penalty") / mean("minor", "penalty")}
+    if reps:
+        # the same rows as `every`: translations with one major or one minor error of any category (a category
+        # without an error type keeps its own name as its type); critical errors count as major (`_single`)
+        d = _single(c, errors)
+        codes = np.where((d.severity == "major").to_numpy(), 0, np.where((d.severity == "minor").to_numpy(), 1, 2))
+        _, means = _resampled(c, d, codes, 2, reps, seed)
+        out["ratio metric lo"], out["ratio metric hi"] = np.percentile(means[:, 0] / means[:, 1], [2.5, 97.5])
+    return out
 
 
 def compare(c: Campaign, errors: pd.DataFrame, other: np.ndarray, classes: list, reps: int = 1000,

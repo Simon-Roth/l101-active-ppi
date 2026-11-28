@@ -31,7 +31,8 @@ def simulate(h: np.ndarray, m: np.ndarray, pi: np.ndarray, reps: int = 2000, see
         agree       share of estimated differences with the sign of the full-annotation difference
         coverage    share of the 95% intervals (estimate +- 1.96 standard errors) that contain the
                     full-annotation difference, over all pairs and replays
-        var_ratio   mean squared error divided by the variance formula (Eq. 2), averaged over the pairs
+        var_ratio   mean squared error over all pairs and replays divided by the mean over the pairs of the
+                    variance formula (Eq. 2)
         n           mean number of annotated segments
     """
     rng = np.random.default_rng(seed)

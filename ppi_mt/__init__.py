@@ -7,6 +7,7 @@
     errors     what the metric registers of each MQM error type, and how well detectors find the types
     predictor  the log-linear predictor of the metric error, fitted on the development pair, and what it finds
     evaluate   replaying a campaign: sampling strategies, selection without weights, bootstrap intervals
+    agreement  labels of texts by a language model and a human reader: agreement, rates at equal length
     figures    numbers, tables and figures on their way into the paper
 """
 from pathlib import Path

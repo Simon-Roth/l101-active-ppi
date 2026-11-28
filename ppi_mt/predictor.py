@@ -14,8 +14,10 @@ R is nearly zero (McCullagh and Nelder, 1989). There is no penalty and nothing t
 """
 import hashlib
 import json
+import re
 
 import numpy as np
+import sklearn
 from scipy.stats import spearmanr
 from sklearn.linear_model import PoissonRegressor
 from sklearn.model_selection import GroupKFold
@@ -36,9 +38,22 @@ def score(beta, X: np.ndarray) -> np.ndarray:
     return np.exp(0.5 * X @ np.asarray(beta, dtype=float))
 
 
+def _check_group_kfold(version: str = None) -> None:
+    """Stop unless scikit-learn is 1.9 or later. GroupKFold deals the documents into folds in the order of their
+    size; up to 1.8 it sorts them with an unstable sort, so documents of the same size (on en-de, all 181 share
+    their size with another) can land in other folds, and the cross-fitted scores and every number that depends
+    on them change. requirements.txt pins the version the results were produced with."""
+    version = sklearn.__version__ if version is None else version
+    major, minor = (int(x) for x in re.match(r"(\d+)\.(\d+)", version).groups())
+    if (major, minor) < (1, 9):
+        raise RuntimeError(f"scikit-learn >= 1.9 is needed, found {version}: older versions assign documents of "
+                           "equal size to other folds (pip install -r requirements.txt)")
+
+
 def cross_fit(X: np.ndarray, R: np.ndarray, groups: np.ndarray, folds: int = 5) -> np.ndarray:
     """Scores for every segment from a model that has not seen its document: the segments are split by document
     into `folds` parts, and each part is scored by the model fitted on the others."""
+    _check_group_kfold()
     u = np.empty(len(R))
     for train, test in GroupKFold(n_splits=folds).split(X, R, groups):
         u[test] = score(fit(X[train], R[train]), X[test])

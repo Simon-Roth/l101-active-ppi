@@ -1,5 +1,6 @@
 """The log-linear predictor: it recovers a known model, and cross-fitting keeps documents apart."""
 import numpy as np
+import pytest
 
 from ppi_mt import predictor
 
@@ -52,3 +53,12 @@ def test_extremes_come_from_the_two_ends():
     assert u[high].min() >= np.quantile(u, 0.9) - 1e-12 and u[low].max() <= np.quantile(u, 0.1) + 1e-12
     again = predictor.extremes(u, k=20, share=0.1, seed=0)
     assert (again[0] == high).all() and (again[1] == low).all()              # the seed fixes the draw
+
+
+def test_cross_fit_needs_a_stable_group_kfold():
+    for old in ["1.7.2", "1.8.0"]:
+        with pytest.raises(RuntimeError, match="1.9"):
+            predictor._check_group_kfold(old)
+    for new in ["1.9.0", "1.9.1", "1.10.0.dev0", "2.0"]:
+        predictor._check_group_kfold(new)
+    predictor._check_group_kfold()                     # the installed version

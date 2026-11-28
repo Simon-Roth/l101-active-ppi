@@ -50,6 +50,28 @@ def test_equal_probabilities_give_ppi_plus_plus():
     assert np.isclose(diff[0], d[s].mean() + lam_ppi * (g.mean() - g[s].mean()))
 
 
+def test_eq_1_and_the_interval_variance_are_those_of_datta_and_polson():
+    """Unequal probabilities: for every pair, Eq. 1 is the Hajek form of prediction-powered inference of Datta and
+    Polson (2026, arXiv v2, Sec. 2.2), the mean prediction over all N segments minus the weighted mean prediction
+    error, with the label Y the human difference of the pair and the prediction the rescaled metric difference
+    (fitted slope). The variance that `estimate` returns for the intervals is their Eq. 2.13 with xi_i = pi_i and
+    R_i = 1 on the annotated segments."""
+    h, m = campaign(N=400)
+    N, S = h.shape
+    rng = np.random.default_rng(5)
+    pi = rng.uniform(0.1, 0.9, N)
+    s = rng.random(N) < pi
+    diff, var, lam = est.estimate(h[s], m[s], pi[s], m.mean(0))
+    xi = pi[s]
+    for k, (a, b) in enumerate(zip(*est.pairs(S))):
+        Y = h[s, a] - h[s, b]
+        e = lam * (m[s, a] - m[s, b]) - Y                                # prediction minus label, their e_i
+        delta = (e / xi).sum() / (1 / xi).sum()                          # their Hajek rectifier
+        assert np.isclose(diff[k], lam * (m[:, a] - m[:, b]).mean() - delta)
+        eq_2_13 = ((1 - xi) / xi ** 2 * (e - delta) ** 2).sum() / (1 / xi).sum() ** 2
+        assert np.isclose(var[k], eq_2_13)
+
+
 def test_one_slope_per_pair_is_the_estimator_of_gao_et_al():
     """per_pair=True, a uniform sample: for every pair Gao et al.'s Eq. 4 with that pair's own slope. With two
     systems there is one pair, and one slope per pair is the one slope."""

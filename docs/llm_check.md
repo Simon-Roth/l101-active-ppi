@@ -16,7 +16,7 @@ comes.
 
 ## The judge
 
-A large language model, used in an interactive session without a paid API. It saw only the instructions below
+A large language model, used in an interactive session. It saw only the instructions below
 and the sample file: not the sampling scores, not the group of a segment, not the human or
 metric scores, not the translations, and not the paper. It read the Chinese sources in Chinese. Its labels are
 in `results/predictor_labels.csv`; notebook 04 joins them with the groups and writes the table of the paper.
@@ -52,3 +52,54 @@ For each segment give:
 
 Write the result as a CSV file with the columns `id, complete, routine, names, terms, idiom, nonstandard,
 context, complex, difficulty, reason`, one row per segment, all 240 segments, in the order of the ids.
+
+## Check against a human reader (fixed before any human label was made)
+
+The labels of the language model are checked against a blind human reader on the English sources; en→de and en→ru
+share their sources, so one check covers both pairs. The Chinese sources of zh→en are not checked unless a reader of
+Chinese labels them in the same way.
+
+**Texts.** The distinct English sources of the judged en→de and en→ru segments (142), without the eight of the
+examples table, which the reader has seen with their tenth: 134 texts, 66 from the tenth with the highest sampling
+scores and 68 from the tenth with the lowest. Of these, a random 30 from each tenth are labelled: within each tenth
+the texts are sorted by their source text and 30 are drawn with `numpy.random.default_rng(0).choice` (highest tenth
+first), and the 60 are then shuffled with `pandas.DataFrame.sample(frac=1, random_state=0)`. The file
+`results/human_check_en_subset_blind.csv` holds only a running number and the source text: no pair, segment number,
+tenth or label.
+
+**Reader and instructions.** The author labels the 60 texts one at a time, with the definitions of `idiom` and
+`routine` from the prompt above, without any other tool and without opening `results/predictor_labels.csv`. The
+reader knows the design of the study but not the tenth or the language model's labels of any single text. The labels
+are written to `results/human_check_en_subset.csv` and not changed afterwards. Difficulty is not checked and is not
+used as evidence.
+
+**Statistics.** For each of the two labels: percent agreement and Scott's π between the reader and the language model
+on the 60 texts, with 95% bootstrap intervals (2,000 resamples of texts, seed 0). The rate of a label in a tenth is
+estimated as in prediction-powered inference for a mean (Angelopoulos et al., 2023): the language model's rate over
+all texts of that tenth among the 134, plus the mean of (human label minus model label) over the labelled texts of
+that tenth; its variance is the variance of the model's labels over the tenth divided by their number, plus the
+variance of the differences divided by the number of labelled texts. The difference between the two tenths gets a
+95% normal interval from the sum of the two variances.
+
+**Rule.** A label is named as a property of what the predictor picks only if (a) the language model's labels differ
+between the two tenths at equal length on the 134 texts (texts binned by length in steps of five words, the tenth
+permuted within each bin, 20,000 permutations, seed 0, p < 0.05), (b) the 95% interval of the prediction-powered
+difference between the tenths excludes zero, and (c) both differences have the same sign.
+
+## Added after the labelling
+
+Notebook 05 (`notebooks/05_llm_check.ipynb`) carries out the check above. It recomputes the two tenths, the 134
+texts and the draw of the 60, and checks them against `results/human_check_en_subset_blind.csv`; it joins the
+reader's labels by running number and source text, computes the statistics and applies the rule. It writes the
+appendix table `paper/tables/tab_llm_check.tex` and its numbers under keys that start with `llmcheck`. Three details
+that the text above leaves open are fixed there: the 30 texts drawn from a tenth keep their sorted order before the
+60 are shuffled; the variances divide by the number of texts, as in Algorithm 1 of Angelopoulos et al. (2023); and
+the permutation test is two-sided around the mean of the difference under the permutations, which is not zero when
+the tenths differ in length within a bin.
+
+Three of the 60 texts had been shown to the reader with their tenth before the labelling, among seven candidates
+for the examples table that the paper does not show; for some of these candidates the language model's difficulty and
+its short reason had been shown as well. The notebook therefore also reports the statistics and the
+rule without these seven texts: 127 texts, of which 57 are labelled. The rule above, on the 134 texts, decides;
+the second result is printed by the notebook and saved in `results/tab_llm_check.csv`, and both labels meet the
+rule there too.

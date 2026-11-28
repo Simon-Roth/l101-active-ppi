@@ -42,6 +42,16 @@ def test_registered_compares_with_error_free_translations_of_the_same_source():
     assert t.loc[("major", "mistranslation"), "share"] < t.loc[("minor", "style"), "share"]
 
 
+def test_critical_errors_count_as_major():
+    """en-ru marks some errors as critical; the official scores count them as major, and so does the analysis."""
+    c, e = constructed()
+    first = e.index[e.severity == "major"][:10]
+    e.loc[first, "severity"] = "critical"
+    t = er.registered(c, e)
+    assert ("critical", "mistranslation") not in t.index and t.loc[("major", "mistranslation"), "n"] == 100
+    assert np.isclose(er.severity_ratio(c, e)["ratio metric"], er.severity_ratio(*constructed())["ratio metric"])
+
+
 def test_identical_outputs_are_not_used_for_comparison():
     c, e = constructed()
     c.outputs[:] = "the same text"
@@ -80,6 +90,32 @@ def test_severity_ratio():
     assert np.isclose(r["ratio MQM"], 5) and np.isclose(r["ratio metric"], 2, atol=0.05)
     assert np.isclose(r["major registered"] / r["minor registered"], r["ratio metric"])
     assert r["major registered"] < r["major penalty"]
+    boot = er.severity_ratio(c, e, reps=50)                              # nearly exact drops: a narrow interval
+    assert boot["ratio metric lo"] <= r["ratio metric"] <= boot["ratio metric hi"]
+    assert boot["ratio metric hi"] - boot["ratio metric lo"] < 0.1
+    assert boot["ratio metric"] == r["ratio metric"]
+
+
+def test_standard_errors_from_resampling_documents():
+    """The drops of a document share a shift, as the translations of one source share their comparison. Resampling
+    documents then gives a larger standard error than treating the translations as independent; the estimates
+    themselves do not change, and the resampled values are centred on them."""
+    c, e = constructed()
+    shift = np.random.default_rng(1).normal(0, 0.05, c.doc.max() + 1)[c.doc]
+    major = e.loc[e.severity == "major", ["i", "s"]].to_numpy()
+    c.m[major[:, 0], major[:, 1]] -= shift[major[:, 0]]
+    plain = er.registered(c, e)
+    boot, draws = er.registered(c, e, reps=300, seed=0, draws=True)
+    key = ("major", "mistranslation")
+    assert np.allclose(plain["registered"], boot["registered"]) and (plain["n"] == boot["n"]).all()
+    assert draws.shape == (300, len(boot)) and list(draws.columns) == list(boot.index)
+    assert boot.loc[key, "se"] > 2 * plain.loc[key, "se"]                # 10 documents, not 100 translations
+    assert abs(draws[key].mean() - boot.loc[key, "registered"]) < 2 * boot.loc[key, "se"] / np.sqrt(300) * 3
+    value, lo, hi = er.contrast(boot, draws, key, ("minor", "style"))
+    assert np.isclose(value, boot.loc[key, "registered"] / boot.loc[("minor", "style"), "registered"]) and lo <= value <= hi
+    value, lo, hi = er.contrast(boot, draws, key, ("minor", "style"), kind="difference")
+    assert np.isclose(value, boot.loc[key, "registered"] - boot.loc[("minor", "style"), "registered"]) and lo <= value <= hi
+    assert er.contrast(boot, draws, key, ("major", "omission")) is None
 
 
 def test_compare_with_a_second_predictor():
