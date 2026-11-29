@@ -35,13 +35,18 @@
 
 \begin{abstract}
 Human evaluation of machine translation (MT) is expensive, so campaigns that compare MT systems typically annotate
-only part of their test sets. Selecting the segments that look most informative, as WMT25 did, biases the estimated
-differences between systems, while uniform sampling with a metric correction (uniform PPI++) avoids the bias but
-spends as many annotations where the metric is right as where it is wrong. Active statistical inference addresses
-both problems: it samples more where a model is likely to be wrong and keeps estimates unbiased. To our knowledge it has not been used to compare MT systems. Because each annotated segment serves
-every pair of systems, we adapt it to give each segment one sampling probability for all pairs. The probability comes from a
-predictor of where the metric's differences between systems deviate most from the human ones. 
-We fit the predictor on one of three WMT22 language pairs with MQM annotations and replay campaigns on all three. On them, this approach needs \val{min-save-generic} to \val{max-save-generic}\% 
+only part of their test sets. Annotating the segments on which the systems' outputs differ most, as WMT25
+did, biases the estimated differences between systems. Annotating a uniform random sample and correcting
+the estimate with an automatic metric (uniform PPI++) avoids the bias, but spends as many annotations where the
+metric is right as where it is wrong. 
+Active statistical inference addresses both problems by sampling non-uniformly while keeping estimates unbiased.
+To our knowledge it has not been used to compare MT systems. 
+Since annotating a segment yields human scores for all systems on that segment, we adapt it to give each segment 
+one sampling probability that serves every pair of systems. 
+The probability is higher where
+a predictor expects the metric to misjudge the differences between systems. 
+We fit the predictor on one of three WMT22 language pairs with MQM annotations and replay campaigns on all three. 
+This approach needs \val{min-save-generic} to \val{max-save-generic}\% 
 fewer annotated segments than uniform PPI++ for the same precision.
 Detectors of error types
 do not improve the predictor, and an analysis on \EnDe{} suggests that what it misses lies mostly in disagreement
