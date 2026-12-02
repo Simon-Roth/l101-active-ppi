@@ -155,3 +155,15 @@ def test_worth_of_another_raters_marks():
     scores = er.worth_scores(c, e, generic, types=["mistranslation"])   # the sampling scores behind the savings
     assert list(scores) == ["generic signals", "mistranslation", "any major error"]
     assert all(u.shape == (len(c.h),) and (u > 0).all() for u in scores.values())
+
+
+def test_how_often_another_annotation_confirms_a_major_error():
+    c, e = constructed()                                   # 100 translations with a major error, one per segment
+    half = e[(e.severity != "major") | (e.i % 2 == 0)]     # a second annotation that marks every other one of them
+    none = e[e.severity != "major"]                        # and a third that marks none
+    t = er.confirmed(c, e, {"B": half, "C": none}, reps=200)
+    assert np.isclose(t.loc["B", "share"], 0.5) and t.loc["C", "share"] == 0
+    assert np.isclose(t.loc["none", "share"], 0.5)         # no other annotation marks the other half
+    assert t.loc["B", "lo"] <= 0.5 <= t.loc["B", "hi"] and t.loc["B", "hi"] - t.loc["B", "lo"] < 0.5
+    same = er.confirmed(c, e, {"B": e}, reps=50)           # the target against itself confirms everything
+    assert same.loc["B", "share"] == 1 and same.loc["none", "share"] == 0

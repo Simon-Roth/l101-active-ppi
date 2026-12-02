@@ -18,7 +18,7 @@
 \newcommand{\val}[1]{\ifcsname val@#1\endcsname\csname val@#1\endcsname\else\textbf{??#1??}\fi}
 \makeatother
 \input{numbers}
-% The language model of the LLM-as-a-judge evaluation (Table 12, docs/llm_check.md).
+% The language model of the LLM-as-a-judge evaluation (Table 11, docs/llm_check.md).
 \newcommand{\llmname}{Claude Opus 5.5}
 \newcommand{\EnDe}{en$\rightarrow$de}
 \newcommand{\ZhEn}{zh$\rightarrow$en}
@@ -28,7 +28,7 @@
 
 % The word count is written by scripts/wordcount.py --write (main text and abstract).
 \IfFileExists{wordcount.tex}{\input{wordcount}}{\newcommand{\wordcount}{??}}
-\author{Simon Roth \\ University of Cambridge \\ \texttt{sar212@cam.ac.uk} \\ Words (abstract and main text): \wordcount}
+\author{Simon Roth \\ University of Cambridge \\ \texttt{sar212@cam.ac.uk} \\ Departmental word count: \wordcount}
 
 \begin{document}
 \maketitle
@@ -39,17 +39,19 @@ only part of their test sets. Annotating the segments on which the systems' outp
 did, biases the estimated differences between systems. Annotating a uniform random sample and correcting
 the estimate with an automatic metric (uniform PPI++) avoids the bias, but spends as many annotations where the
 metric is right as where it is wrong. 
-Active statistical inference addresses both problems by sampling non-uniformly while keeping estimates unbiased.
-To our knowledge it has not been used to compare MT systems. 
+Active statistical inference addresses both problems by sampling non-uniformly while keeping estimates nearly unbiased.
+To our knowledge, it has not been used to compare MT systems. 
 Since annotating a segment yields human scores for all systems, we adapt it to give each segment 
 one sampling probability that serves all pairs of systems. 
 The probability is higher where
 a predictor expects the metric to misjudge the differences between systems. 
 With the predictor fitted on one of three WMT22 language pairs with MQM annotations, this approach needs \val{min-save-generic} to \val{max-save-generic}\% 
 fewer annotated segments than uniform PPI++ for the same precision on all three.
-Detectors of error types
-do not improve the predictor, and an analysis on \EnDe{} suggests that what it misses lies mostly in disagreement
-between raters.
+The predictor favours long segments, so if cost were proportional to length, the saving would shrink to \val{min-save-generic-words} to
+\val{max-save-generic-words}\%.
+Three simple detectors of error types
+do not improve the predictor, and an analysis on \EnDe{} suggests that differences between the annotations of different raters limit what
+better detectors of major errors could add.
 
 \end{abstract}
 
@@ -60,34 +62,34 @@ are combined with the \emph{metric scores}.
 
 In the Multidimensional Quality Metrics (MQM) protocol
 \citep{lommel-etal-2014-mqm, freitag-etal-2021-experts}, the \emph{human score} of a translation is the negative
-sum of the penalties of the errors that a trained rater marks in it. A campaign
+sum of the penalties of the errors that a trained rater marks in it. Because such annotation is expensive, a campaign
 that compares MT systems, such as the Conference on Machine Translation \citep[WMT;][]{kocmi-etal-2022-findings},
-therefore annotates only some of the \emph{segments}
+annotates only some of the \emph{segments}
 of its test set (usually sentences), and the share it annotates is its \emph{budget}. The annotations of one campaign are
-often reused later \citep[e.g.][]{lavie-etal-2025-findings}. How a campaign chooses these segments thus decides 
-how precise its comparison is for a given cost and whether its annotations represent the whole test set when reused.
+also reused later \citep[e.g.,][]{lavie-etal-2025-findings}. How a campaign chooses these segments thus decides 
+how precise its comparison is for a given budget and whether its annotations represent the whole test set when reused.
 
 We take two strategies for MT evaluation as our baselines.
-The first is to \emph{select}. Each segment gets a \emph{utility} based on its estimated informativeness and the segments with the highest utility are annotated and their
+The first is to \emph{select}. Each segment gets a \emph{utility} based on its estimated informativeness, and the segments with the highest utility are annotated and their
 human scores averaged \citep{zouhar-etal-2025-select}. WMT25 annotated the half of its test set whose translations differed
 most \citep{kocmi-etal-2025-findings}. Such averages over unusual segments are biased
 \citep{zouhar-etal-2025-select}. The second is to \emph{sample uniformly and correct with a metric}.
 \citet{gao-etal-2026-metrics} correct the estimate from a uniform random sample with the metric scores
 that a metric such as COMET-22 \citep{rei-etal-2022-comet} gives to every translation
-\citep[prediction-powered inference, PPI++;][]{angelopoulos2023ppi, angelopoulos2023ppipp}, which we call \emph{uniform PPI++}. A uniform sample,
+\citep[prediction-powered inference, PPI++;][]{angelopoulos2023ppi, angelopoulos2023ppipp}. We call this design \emph{uniform PPI++}. A uniform sample,
 however, spends as many annotations where the metric is right as where it is wrong.
 
 This motivates a third strategy, active statistical inference \citep{pmlr-v235-zrnic24a}, which extends
 prediction-powered inference. Instead of a uniform sample, segments are drawn at random with unequal
-probabilities, higher where a \emph{predictor} trained on earlier annotations expects a model, here the metric (Section~\ref{sec:method}), to differ most
+probabilities, higher where a \emph{predictor} fitted on earlier annotations expects the metric to differ most
 from the human scores. Each
-annotated segment is weighted by the inverse of its probability. For a model fixed before annotation, the
-estimate is \emph{unbiased} for any positive probabilities, and
+annotated segment is weighted by the inverse of its probability. For a metric fixed before annotation, the
+estimate of \citeauthor{pmlr-v235-zrnic24a} is unbiased for any positive probabilities and
 approximately normal, which gives confidence intervals \citep[Eq.~1, Prop.~5.1]{pmlr-v235-zrnic24a}. We call such sampling \emph{active sampling}.
 
-As far as we know, the method has not been used to compare MT systems. Adapting it needs two things: first, one probability per segment that serves every pair of systems
-(because annotating a segment yields human scores for all of them), and second, a predictor of where the model is inaccurate
-about the differences between the systems.
+To our knowledge, the method has not been used to compare MT systems. Adapting it needs two things: first, one probability per segment that serves every pair of systems
+(because annotating a segment yields human scores for all of them), and second, a predictor of where the metric misjudges
+the differences between the systems.
 
 We compare the strategies by \emph{replay}: a strategy is run on a fully annotated test set, sees only the
 human scores of the segments it chooses, and its estimate is compared with the result of \emph{full
@@ -105,17 +107,16 @@ We ask two questions.
 
 \section{Related work}\label{sec:related}
 
-Two lines of work are closest to ours: evaluation with few labels, and tests of what metrics miss.
+Two lines of work are closest to ours: evaluation with few labels and tests of what metrics miss.
 
 \paragraph{Evaluation with few labels.}
-Outside MT, active inference has saved labels
+Choosing actively which test items to label biases an estimate. Active testing \citep{pmlr-v139-kossen21a}
+removes the bias by choosing at random with unequal probabilities and weighting the items, and estimates the
+test loss of one model. \citet{sawade2012active} and \citet{schnabel2016unbiased} compare two or more models in this way. Active statistical inference adds the model's predictions on all items and confidence
+intervals \citep{pmlr-v235-zrnic24a}. Outside MT, it has saved labels
 or queries in the evaluation of language models
-\citep{angelopoulos2025costoptimal, wang-etal-2026-human-anchored, wu2026faq},
-for example with a predictor of where
-an LLM judge and human raters disagree \citep{wang-etal-2026-human-anchored}.
-Within MT, \citet{saldias-fuentes-etal-2022-toward} estimated the MQM score of one system with a stratified sampling approach and a metric correction, 
-which lowered the average absolute error by up to 20\%
-against uniform sampling at the same budget. However, we found no work that uses active statistical inference to compare MT systems.
+\citep{angelopoulos2025costoptimal, wang-etal-2026-human-anchored, wu2026faq}.
+Within MT, \citet{saldias-fuentes-etal-2022-toward} estimated the MQM score of one system with stratified sampling and a metric correction.
 
 \paragraph{What metrics miss.} Challenge sets such as ACES
 \citep{amrhein-etal-2022-aces, moghe-etal-2025-machine}, DEMETR \citep{karpinska-etal-2022-demetr} and
@@ -123,12 +124,12 @@ QEbreak \citep{silchenko-2026-qebreak} test
 metrics mostly on artificially constructed errors.
 On real MQM data, metrics have been tested on whether they separate
 good or error-free translations from the rest
-\citep{agrawal-etal-2024-automatic-metrics, perrella-etal-2024-beyond}. We extend prior work by measuring how a metric reacts to
-different types and severities of translation errors on real annotations. 
+\citep{agrawal-etal-2024-automatic-metrics, perrella-etal-2024-beyond}. We ask instead whether detecting error types
+in real translations helps to predict where the metric is wrong.
 
 \section{Method}\label{sec:method}
-This section states the estimate shared by uniform PPI++ and the active sampling strategies,
-alongside its variance and their sources.
+This section states the estimate shared by uniform PPI++ and active sampling, its variance, where to sample, how a predictor sets the probabilities and
+how a saving is measured, each with its source.
 
 \paragraph{Setting.} A test set has $N$ segments, each translated by $S$ systems. Let $h_{is}$ be the human
 score of system $s$ on segment $i$, $m_{is}$ its metric score, and $\theta_s$ the mean human score of system $s$
@@ -138,7 +139,7 @@ probability $\pi_i$, independently of the other segments, and then receives huma
 translations.
 
 \paragraph{Estimate.} Prediction-powered inference corrects the mean of a model's predictions over all segments by
-how far the predictions are off on the annotated segments. Applied to our setting, the labels of
+how far the predictions are off on the annotated segments. In our setting, the labels of
 \citeauthor{pmlr-v235-zrnic24a} are the human scores and the model is the \emph{rescaled metric}, that is, the
 metric put on the MQM scale by a slope $\hat\lambda$. An annotated segment gets the weight $w_i = 1/\pi_i$ and a
 segment that is not annotated the weight $w_i = 0$. A bar marks a
@@ -151,29 +152,28 @@ weights (the H\'{a}jek form):
 &= \frac{\sum_i w_i\,h_{is}}{\sum_i w_i} + \hat\lambda \Big(\bar m_s - \frac{\sum_i w_i\,m_{is}}{\sum_i w_i}\Big).
 \end{aligned}
 \end{equation}
-A system difference is estimated by $\hat\theta_a - \hat\theta_b$. The second form shows how the estimate can
-benefit from the metric by accounting for the chance of the sample differing from the test set. For instance, if
+A system difference is estimated by $\hat\theta_a - \hat\theta_b$. The second form shows what the metric adds. If
 the metric difference between systems $a$ and $b$ is smaller on the annotated segments than on the test set, their
 human difference probably is as well, and the \emph{metric correction}, the second term, raises the estimated
 difference.
 
 The slope is fitted on each \emph{draw} (one random sample of segments), as in PPI++ \citep{angelopoulos2023ppipp}
 and \citet{gao-etal-2026-metrics}, because the number of MQM points per unit of COMET-22 is unknown before
-annotation and differs between language pairs (e.g., on our data \val{en-de-lambda} on \EnDe, \val{zh-en-lambda}
-on \ZhEn{} and \val{en-ru-lambda} on \EnRu). 
+annotation and differs between language pairs (on our data, \val{en-de-lambda} on \EnDe{} and \val{zh-en-lambda}
+on \ZhEn). 
 One slope, the weighted least-squares slope of the human on the metric differences, serves all pairs of systems \citep[as in PPI++;][Prop.~2]{angelopoulos2023ppipp}.
 \citeauthor{pmlr-v235-zrnic24a} divide the weighted sum by $N$ (their Eq.~1). Dividing by the sum of the weights
-instead often lowers the variance, because the number of annotated segments varies from draw to draw
-(\citealp[Secs.~3.5 and~5.7]{sarndal1992model}; \citealp[Sec.~2.2]{datta2025ppi}; \citealp[Sec.~4.2]{skalnes2026fixed}). 
+instead often lowers the variance (\citealp[Sec.~5.7]{sarndal1992model}; \citealp[Sec.~2.2]{datta2025ppi}), because the number of annotated segments varies from draw to draw
+(\citealp[Sec.~3.5]{sarndal1992model}; \citealp[Sec.~4.2]{skalnes2026fixed}). 
 With division by $N$, the variance of
-uniform PPI++ on \EnDe, summed over all pairs, would be \val{dev-divide-n-loss}\% larger. Moreover, with equal
+uniform PPI++ on \EnDe, summed over all pairs of systems, would be \val{dev-divide-n-loss}\% larger. With equal
 probabilities, the weighted means are the plain means of the sample, as in prediction-powered inference
-\citep[Eq.~2.5]{datta2025ppi} and in the estimator of \citet{gao-etal-2026-metrics}. With these choices, the estimate is approximately unbiased
-\citep[Sec.~2.3]{datta2025ppi}.
+\citep[Eq.~2.5]{datta2025ppi} and in the estimator of \citet{gao-etal-2026-metrics}. With these choices, the estimate is approximately unbiased for a model fitted on other data
+\citep[Sec.~2.3]{datta2025ppi}. We show this empirically in Section~\ref{sec:results}.
 
 \paragraph{Variance.} \citet[Eq.~2.13]{datta2025ppi} give a formula for the variance of the estimate
 based on the annotated segments, assuming independent sampling and a model fitted before annotation. We use it for the 95\%
-interval of each system difference (Table~\ref{tab:settings}). For a pair of systems $(a, b)$, the variance that
+interval of each system difference (Appendix, Table~\ref{tab:settings}). For a pair of systems $(a, b)$, the variance that
 this formula estimates is approximately \citep[Result~5.7.1]{sarndal1992model}
 \begin{equation}\label{eq:variance}
 \begin{aligned}
@@ -184,49 +184,49 @@ e_{iab} &= (h_{ia} - h_{ib}) - \lambda\,(m_{ia} - m_{ib}),
 where $e_{iab}$ is the \emph{residual} of the pair $(a, b)$ on segment $i$ (the part of the human
 difference that the metric rescaled by $\lambda$ does not predict), and $\lambda$ is the slope of the whole test set,
 which $\hat\lambda$ estimates.
-The residuals are measured from their mean $\bar e_{ab}$, as the part of the residuals that is the same on every segment adds no variance \citep[as in][Lemma~3]{sawade2012active}.
-Section~\ref{sec:setup} checks the bias, the variance and the coverage of the intervals by replay.
+The residuals are measured from their mean $\bar e_{ab}$, because the part of the residuals that is the same on every segment adds no variance \citep[as in][Lemma~3]{sawade2012active}.
+Section~\ref{sec:results} also checks the variance and the coverage of the intervals by replay.
 
-\paragraph{Where to sample.} Eq.~\ref{eq:variance} can be lowered in two ways: via the metric correction, by making the
-squared term smaller than with $\lambda = 0$, and via the probabilities, by increasing them on segments whose squares remain large.
-One draw of segments has to serve all pairs, so, as \citet[Secs.~5--6]{schnabel2016unbiased} do when they compare
-several ranking functions, we minimise the sum of the variances, here Eq.~\ref{eq:variance} summed over all pairs,
+\paragraph{Where to sample.} The variance of Eq.~\ref{eq:variance} can be lowered in two ways: via the metric correction, by making the
+squared term smaller than with $\lambda = 0$, and via the probabilities, by increasing them on segments whose squared residuals remain large.
+One draw of segments has to serve all pairs of systems, so, as \citet[Secs.~5 and~6]{schnabel2016unbiased} do when they compare
+several ranking functions, we minimise the sum of the variances, Eq.~\ref{eq:variance} summed over all pairs,
 $N^{-2} \sum_i (1/\pi_i - 1) R_i$, with
 \begin{equation}\label{eq:R}
 R_i = \sum_{a<b} (e_{iab} - \bar e_{ab})^2 .
 \end{equation}
-We call $R_i$ the \emph{metric error} of segment $i$. For a given test set and expected
+We call $R_i$ the \emph{metric error} of segment $i$. It is large where the human scores of the segment's
+translations differ and the rescaled metric does not follow them. For a given test set and expected
 number of annotations, the sum is smallest when the probabilities are proportional to $\sqrt{R_i}$ and capped
-at one \citep[Prop.~1]{imberg2023optimal}. This extends the approach of \citeauthor{pmlr-v235-zrnic24a} from one
-estimate to several.
+at one \citep[Props.~1 and~2]{imberg2023optimal}.
 
 \paragraph{Predicting the metric error.} $R_i$ depends on the human scores, so it is unknown before
 annotation. \citeauthor{pmlr-v235-zrnic24a} therefore train a second model on historical data to predict the
 size of the first model's residuals. Our predictor has this role. It is fitted before any segment is drawn, on
 a test set annotated in full, here that of \EnDe{} (Section~\ref{sec:setup}). Its inputs are \emph{signals},
-which are features of a segment that are known before annotation, such as its length (Table~\ref{tab:signals}). The
+that is, properties of a segment that are known before annotation, such as its length (Table~\ref{tab:signals}). The
 predictor is log-linear in the signals $x_i$,
 \begin{equation}\label{eq:predictor}
 \mathrm{E}[R_i \mid x_i] = e^{\beta_0 + \beta^\top x_i}, \qquad u_i = e^{\beta^\top x_i / 2}, 
 \end{equation}
 where the \emph{sampling score} $u_i$ estimates the square root of the expected metric error up to a
-constant. The
-log-linear form keeps every score positive. The predictor is fitted by Poisson regression \citep{mccullagh1989generalized, pedregosa2011scikit} and each signal enters as a normal
-score. We rank the segments of a language pair by the signal and map them to the standard normal
-scale. Thus a predictor fitted on one language pair can be applied to another whose segments are, for example,
+constant. The predictor is fitted by Poisson regression \citep{mccullagh1989generalized, pedregosa2011scikit} and each signal enters as a normal
+score. We rank the segments of a language pair by each signal and map them to the standard normal
+scale, so a predictor fitted on one language pair can be applied to another whose segments are, for example,
 longer. The probabilities are proportional to the sampling scores, $\pi_i \propto u_i$, scaled so that their mean
 is the budget, and capped at one.
 
-\paragraph{Saving.} If a reference strategy reaches a certain precision with $n$ annotated segments and
+\paragraph{Saving.} If a reference strategy reaches a precision with $n$ annotated segments and
 another strategy reaches it with $n'$, the \emph{saving} of the other strategy is $1 - n'/n$.
-\citeauthor{pmlr-v235-zrnic24a} measure the budget saved in the same way, with the average width of the
-confidence interval of one estimate as the precision. For our setting, we use the
-summed variance of the estimates over all pairs. On a fully annotated test set every residual is known, so we
+\citeauthor{pmlr-v235-zrnic24a} measure the budget saved in the same way for the width of one confidence
+interval. Our precision is the
+summed variance of the estimates over all pairs of systems. Like them and \citet{zouhar-etal-2025-select} in their main experiments, we count the
+budget in annotated segments, whatever their length. Section~\ref{sec:limitations} turns to cost. On a fully annotated test set every residual is known, so we
 compute this variance from Eq.~\ref{eq:variance} at any budget instead of simulating draws.
 
 \section{Experimental setup}\label{sec:setup}
 
-This section describes the data and strategies used, how a replay is run,
+This section describes the data, the strategies, how a replay is run
 and what is needed to reproduce the numbers.
 
 \begin{table}[t]
@@ -234,10 +234,8 @@ and what is needed to reproduce the numbers.
 \setlength{\tabcolsep}{3pt}
 \input{tables/tab_data}
 \caption{The three test sets of WMT22 with MQM annotations: $N$ segments, $S$ MT systems, documents, the share
-of translations with an MQM score of 0 (error-free) and the mean MQM score. Saving ratio: the mean squared correlation of
-human and metric differences over all pairs of systems \citep{gao-etal-2026-metrics}; ``publ.'' is their value
-for COMET-22 and ``here'' our recomputation, which checks the data handling. \EnDe{} and \EnRu{} translate the
-same English source segments.}\label{tab:data}
+of error-free translations (MQM score 0) and the mean MQM score. Saving ratio (defined under Metric choice): ``publ.'' is the value of \citet{gao-etal-2026-metrics}
+for COMET-22, ``here'' ours, which checks the data handling.}\label{tab:data}
 \end{table}
 
 \begin{table}[t]
@@ -254,14 +252,14 @@ same English source segments.}\label{tab:data}
 3 & those with the highest diversity & mean of human scores \\
 4 & those with the highest MetricVar & mean of human scores \\ \addlinespace
 \multicolumn{3}{@{}l}{\emph{Active sampling, with probabilities set by}} \\
-5 & a predictor of diversity alone & Eq.~\ref{eq:estimate} \\
-6 & a predictor of MetricVar alone & Eq.~\ref{eq:estimate} \\
+5 & a predictor with diversity alone & Eq.~\ref{eq:estimate} \\
+6 & a predictor with MetricVar alone & Eq.~\ref{eq:estimate} \\
 7 & the generic predictor & Eq.~\ref{eq:estimate} \\
 8 & the predictor with detectors & Eq.~\ref{eq:estimate} \\
 \bottomrule
 \end{tabular}
-\caption{The eight strategies. Strategy 2, uniform PPI++, is the main baseline and follows
-\citet{gao-etal-2026-metrics} up to the slope (Table~\ref{tab:settings}); 3 is the selection of WMT25 \citep{kocmi-etal-2025-findings} and 4
+\caption{The eight strategies. Strategy 2, uniform PPI++, follows
+\citet{gao-etal-2026-metrics} except for the slope (Appendix, Table~\ref{tab:settings}); 3 is the selection of WMT25 \citep{kocmi-etal-2025-findings} and 4
 a selection of \citet{zouhar-etal-2025-select}.}\label{tab:strategies}
 \end{table}
 
@@ -271,13 +269,13 @@ a selection of \citet{zouhar-etal-2025-select}.}\label{tab:strategies}
 \toprule
  & Signal & What it measures on a segment & Why it should go with a large metric error \\
 \midrule
-\emph{Generic} & length & words of the source (characters for Chinese) & a human score adds up the penalties of all errors, so a long
-segment leaves room for more errors \\
+\emph{Generic} & length & words of the source (characters for Chinese) & a human score sums the penalties of all errors, and a long
+segment has room for more \\
  & MetricAvg & minus the mean COMET-22 score of the translations &
-the segment is hard for all systems; errors are made there, and systems differ where errors are made
+the metric expects errors there, and systems differ where errors are made
 (Section~\ref{sec:results}) \\
  & MetricVar & variance of the COMET-22 scores across the systems & where the systems differ little,
-there is little for the metric to get wrong about their differences \\
+there is little for the metric to misjudge about their differences \\
  & diversity & one minus the chrF similarity of two outputs, averaged over all pairs of systems & as for
 MetricVar \\ \addlinespace
 \emph{Detectors} & copied & standard deviation across the systems of the number of distinct source words of at
@@ -286,421 +284,342 @@ least four letters (for Chinese, characters) that reappear in the output, ignori
  & lengthened & log ratio of the longest to the median output length, in characters & the trace of an addition \\
 \bottomrule
 \end{tabular}
-\caption{The signals. MetricAvg and MetricVar are utilities of \citet{zouhar-etal-2025-select}. The generic
-predictor uses the four generic signals, the predictor with detectors all seven. Every signal is computed from the source, the outputs and the metric scores of a segment, before any
-annotation.}\label{tab:signals}
+\caption{The signals, each computed before any annotation. MetricAvg and MetricVar are utilities of
+\citet{zouhar-etal-2025-select}. The generic
+predictor uses the four generic signals, the predictor with detectors all seven.}\label{tab:signals}
 \end{table*}
 
-\paragraph{Data.} We use the three test sets of WMT22 from the collection of WMT metrics-task data \texttt{mt-metrics-eval}\footnote{\url{https://data.statmt.org/wmt26/mt-metrics-eval-v2.tgz}}, 
-which have MQM annotations (Table~\ref{tab:data}) \citep{freitag-etal-2022-results}. We chose them because a replay
-needs the human scores of all systems on the same segments, and Section~\ref{sec:limits} needs the category and
+\paragraph{Data.} We use the three test sets of WMT22 with MQM annotations (Table~\ref{tab:data}; \citealp{freitag-etal-2022-results}) from the collection of WMT metrics-task data \texttt{mt-metrics-eval}.\footnote{\url{https://data.statmt.org/wmt26/mt-metrics-eval-v2.tgz}}
+It offers two things we need. A replay
+needs the human scores of all systems on the same segments, and Section~\ref{sec:limits} the category and
 severity of every error.
 
 \paragraph{Data processing.}
 We keep every MT system with MQM scores and every segment that was scored for all of them. The segments of a
-test set come in \emph{documents}, that is consecutive segments from one text.
-For \EnDe{} each translation has two additional MQM annotations rated by two other raters of the same pool
-\citep{riley-etal-2024-finding}. We call the official annotation of \EnDe{} A and the two additional ones B and C, 
-which we use in Section~\ref{sec:limits}.
+test set come in \emph{documents}, that is, consecutive segments from one text.
+For \EnDe{} each translation has two additional MQM annotations. Each annotation was made by raters from one pool
+of seven, and on every document the three annotations come from three different raters
+\citep{riley-etal-2024-finding}. We call the official annotation of \EnDe{} A, the \emph{target} whose human scores are estimated, and the two
+additional ones B and C.
 
 \paragraph{Error categories and penalties.}
-A rater marks each error with a category and a severity. The categories come from a
-\emph{scheme}, which differs by vendor. In particular, \EnDe{} and \ZhEn{} share one, while \EnRu{} has its own
-\citep{freitag-etal-2022-results}. The \emph{penalty} is the number of points an error costs and depends on the
-severity (e.g., 5 for a major error)
+A rater marks each error with a category and a severity. The \emph{penalty} is the number of points an error
+costs and depends on the severity (e.g., 5 for a major error)
 \citep{freitag-etal-2021-experts}. Critical errors, which only \EnRu{} has, count as major
-\citep{freitag-etal-2022-results}. To compare the effect of each type on the score
-of COMET-22 for all three pairs in Section~\ref{sec:limits}, we map the categories that have an obvious counterpart in 
-both schemes to nine \emph{error types} (Appendix, Table~\ref{tab:mapping}): 
-mistranslation, untranslated text, omission, addition,
-grammar, spelling, punctuation, style and terminology.
-The remaining categories are rare (on \EnDe{} the nine types carry \val{dev-mapped-penalty-share}\% of the
-penalty points) and get no type of their own for the analysis.
+\citep{freitag-etal-2022-results}. \EnDe{} and \ZhEn{} share one \emph{scheme} of categories, but \EnRu{} has its own
+\citep{freitag-etal-2022-results}. For Section~\ref{sec:limits}, we map the categories that have an obvious
+counterpart in both schemes to nine \emph{error types}, among them mistranslation, untranslated text, omission
+and addition (Appendix, Table~\ref{tab:mapping}). On \EnDe{} they carry \val{dev-mapped-penalty-share}\% of the
+penalty points.
 
-\paragraph{Metric choice.} 
+\paragraph{Metric choice.}
 We use
-COMET-22 \citep{rei-etal-2022-comet}, an ensemble combining a model trained on 
-scalar direct assessments with one trained on MQM annotations. 
-We selected it because it was among the best metrics of the official WMT22 metrics task, where it ranked second among 20 metrics \citep{freitag-etal-2022-results}, and 
-placed third on \EnDe, first on \ZhEn, and third on \EnRu\ by its \emph{saving ratio}, a measure of the share of
-human annotations that a metric saves \citep{gao-etal-2026-metrics}.
+COMET-22 \citep{rei-etal-2022-comet}
+because it ranked second among 20 metrics in the WMT22 metrics task
+\citep{freitag-etal-2022-results} and is among the three best on each language pair by its \emph{saving ratio} \citep{gao-etal-2026-metrics}. It estimates the share of annotations that the metric
+correction saves on a small sample, from the correlation of human and metric differences.
+Newer learned metrics such as MetricX-23 and xCOMET would leak, as they used these ratings (Appendix, Table~\ref{tab:metrics}).
 With any of the \val{dev-metrics} metrics of the collection, the predictor saves
-\val{dev-metrics-rule-min} to \val{dev-metrics-rule-max}\% on \EnDe{} (Appendix, Table~\ref{tab:metrics}), so the
-saving does not depend on this choice.
+\val{dev-metrics-rule-min} to \val{dev-metrics-rule-max}\% against uniform PPI++ on \EnDe{} (Appendix, Table~\ref{tab:metrics}).
 
-\paragraph{Uniform sampling.} Table~\ref{tab:strategies} buckets the eight strategies we employed into three families.
-Strategies 1 and 2 both average the human scores of a uniform random sample. Strategy 2, uniform PPI++, adds the metric
+\paragraph{Uniform sampling.} Strategies 1 and 2 (Table~\ref{tab:strategies}) both average the human scores of a uniform random sample. Strategy 2, uniform PPI++, adds the metric
 correction and is the main baseline.
 
 \paragraph{Deterministic selection.} Strategies 3 and 4 annotate the segments with the highest utility and
-average their human scores. Both utilities look for segments on which the systems differ
-\citep{zouhar-etal-2025-select, kocmi-etal-2025-findings}. \emph{Diversity}, the utility of WMT25, is one minus
-the chrF similarity \citep{popovic-2015-chrf, post-2018-call} between the outputs of two systems, averaged over
-all pairs of systems. \emph{MetricVar} \citep{zouhar-etal-2025-select} is here the variance of the COMET-22 scores across the
-systems.
+average their human scores. The utilities are \emph{diversity}, that of WMT25 \citep{kocmi-etal-2025-findings}, computed with chrF
+\citep{popovic-2015-chrf, post-2018-call}, and \emph{MetricVar} \citep{zouhar-etal-2025-select}, both defined in
+Table~\ref{tab:signals}.
 
 \paragraph{Active sampling.} Strategies 5 to 8 sample actively, with probabilities set by a predictor. Each
-changes one thing against a strategy before it. Strategies 5 and 6 keep the utility of 3 and 4 and change how
-it is used, that is, by setting the probabilities for annotation instead of picking the segments deterministically.
-Strategies 7 and 8 replace the single utility with either the \emph{generic predictor} (7) or the \emph{predictor with detectors} (8). Detectors are signals that aim to infer from source 
-and translations whether an error of a type that the metric typically misjudges has been made, e.g., source words left untranslated
+changes one thing against a strategy before it. Strategies 5 and 6 change only the probabilities of strategy 2,
+which they set from the utilities that 3 and 4 use to pick segments deterministically.
+Strategies 7 and 8 replace the single utility with the \emph{generic predictor} (7) or the \emph{predictor with detectors} (8), whose detectors each look for the trace of one error type in the outputs
 (Section~\ref{sec:limits}).
+
+\paragraph{Measures.} 
+Every strategy is replayed at two budgets, 25\% and 50\% of the segments. A sampling strategy is run \val{replays} times, and each estimate is compared with full annotation. RMSE is the root mean squared error. Rank is the share of pairs of systems that the estimate orders as full annotation does. \emph{Coverage} is the
+share of 95\% intervals, built from the variance of Eq.~\ref{eq:variance} as estimated on the annotated segments (Section~\ref{sec:method}), that contain the full-annotation difference. For the sampling strategies we also report the saving against uniform PPI++ (Section~\ref{sec:method}), with a
+95\% interval in square brackets from \val{bootstrap} resamples of whole documents without refitting the predictor. We
+resample documents, not single segments, because the segments of a document are related, and the bootstrap
+assumes independence.
+
+\paragraph{Development and held-out pairs.} The human annotations of the held-out pairs
+stayed unread until the final run. Before it, all parameters were fixed on \EnDe{} and committed to the repository.
+On \EnDe{} every segment receives its probability from a predictor fitted without the segment's document (\emph{cross-fitted} on five
+folds). On the held-out pairs the predictors fitted on
+\EnDe{} are applied as they are. The share $\tau$ of uniform sampling that \citet{pmlr-v235-zrnic24a} mix in to guard against a poor predictor is zero
+for all four predictors, tuned on \EnDe{} (Appendix, Table~\ref{tab:settings}): the smallest probability
+is \val{probability-min} times the uniform one, so no annotated segment gets an extreme weight ($1/\pi_i$).
+
+
+\paragraph{Reproducibility.} The code and the notebooks 
+are available online.\footnote{\url{https://github.com/Simon-Roth/l101-active-ppi}} All random draws use the
+seed 0. Non-linear models in place of the log-linear predictor did not lead to robust improvements.
+The Appendix (Table~\ref{tab:settings}) lists every setting and the software
+versions.
 
 % The two wide floats of the estimator validation stand here: a float that spans both columns is set at the
 % earliest on the next page.
 \begin{table*}[t]
 \centering\small
 \input{tables/tab_replay}
-\caption{The eight strategies of Table~\ref{tab:strategies}, replayed at both budgets. RMSE:
-root mean squared error of the estimated system differences against full annotation, in MQM points. Rank: pairs
-of systems ordered as under full annotation (\%). Cov.: 95\% intervals that contain the full-annotation difference
-(\%); for selection, the interval treats the selected segments as a random sample. Sampling strategies: mean over
-\val{replays} replays; selection is run once.}\label{tab:replay}
+\caption{The eight strategies of Table~\ref{tab:strategies} at both budgets, with the measures of
+Section~\ref{sec:setup}: RMSE in MQM points, Rank and coverage (Cov.) in \%. Selection is run once, and its interval treats
+the selected segments as a random sample. Sampling strategies: mean over
+\val{replays} replays.}\label{tab:replay}
 \end{table*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig_selection}
 \caption{Selecting the more diverse half of the segments, as in WMT25 (strategy 3). Each point is a pair of
-systems: its difference in mean human score on the selected half against its difference under full annotation.
-Grey: the diagonal, on which an exact estimate would lie. Blue: least-squares line through the
-origin.}\label{fig:selection}
+systems: its difference in mean human score on the selected half against that under full annotation.
+Grey: the diagonal. Blue: least-squares line through the origin.}\label{fig:selection}
 \end{figure*}
 
-\paragraph{Measures.} 
-Every strategy is replayed at two budgets, 25\% and 50\% of the segments. WMT25 annotated
-50\%. A sampling strategy is run \val{replays} times.
-In each replay, we compare the estimates with full annotation. RMSE is their root mean squared error, in
-MQM points. Rank is the share of pairs that the estimate orders as full annotation does, a hard form of the soft pairwise accuracy \citep{thompson-etal-2024-improving} used by \citet{zouhar-etal-2025-select}. \emph{Coverage} is the
-share of 95\% intervals, built from Eq.~\ref{eq:variance} (Table~\ref{tab:settings}), that contain the full-annotation difference. For the sampling strategies we also report the saving against uniform PPI++ (Section~\ref{sec:method}), with a
-95\% interval in square brackets from \val{bootstrap} resamples of whole documents, drawn with replacement. We
-resample documents, not single segments, because the segments of a document are related, and the bootstrap
-assumes independence.
+\section{How many annotations does the predictor save?}\label{sec:results}
 
-\paragraph{Development and held-out pairs.} The human annotations of the held-out pairs
-stayed unread until the final run to avoid leakage. Before it, all parameters were fixed on \EnDe{} and committed to the repository. 
-We refer to predictors in this state as frozen.
-On \EnDe{} every segment receives its probability from a predictor fitted without the segment's document (five
-folds). On the held-out pairs the predictors fitted on
-\EnDe{} are applied as they are. \citet{pmlr-v235-zrnic24a} mix the probabilities with uniform sampling, at a
-share that can be tuned on historical data, to guard against a poor predictor. Tuned on \EnDe{} over a grid from 0 to 1
-(Table~\ref{tab:settings}), this share is zero for all four predictors of ours. The smallest probability
-is \val{probability-min} times the uniform one, so no annotated segment gets an extreme weight ($1/\pi_i$), which aligns with the result of the tuning. 
-
-\paragraph{What the predictor picks.} The fifth of segments with the highest scores holds \val{min-picks-top} to
-\val{max-picks-top}\% of the summed metric error, where the upper bound is \val{min-picks-best} to
-\val{max-picks-best}\% (Appendix, Table~\ref{tab:picks}). To describe these segments, an LLM labelled the sources of
-\val{picks-per-group} segments from each end of the scores zero-shot with written definitions, as in \citet{gilardi2023chatgpt}, whose labels matched those of trained annotators more often than
-the labels of crowd workers did. As difficulty estimates tend to follow source length
-\citep{proietti-etal-2025-estimating}, we compare at equal length. The highest-scored sources are more often
-idiomatic and, on the English sources, less often routine. We also labelled a random
-\val{llmcheck-en-labelled} of the English sources with the same definitions and our agreement with the LLM was
-\val{llmcheck-en-routine-agreement} to \val{llmcheck-en-idiom-agreement}\%. The label rates corrected with these
-labels, as in prediction-powered inference, confirm the difference between the two ends (Table~\ref{tab:llm-check}). Table~\ref{tab:pick-examples} shows examples.
-
-\paragraph{Reproducibility.} The code and the notebooks 
-are available online.\footnote{\url{https://github.com/Simon-Roth/l101-active-ppi}} All random draws use the
-seed 0. Non-linear models in place of the log-linear predictor did not lead to robust improvements.
-Table~\ref{tab:settings} in the Appendix lists every setting and the software
-versions.
+This section answers Q1. It first checks that the strategies can be compared by their variance and shows how far selection misstates the
+differences, then gives the savings and explains them.
 
 \paragraph{Estimator validation.} A saving (Section~\ref{sec:method}) compares two strategies by
 Eq.~\ref{eq:variance} alone. As the mean squared error is the squared bias plus the variance, this is fair only
 if both are nearly unbiased and if Eq.~\ref{eq:variance} gives their variance.
 The replay confirms both for the six sampling strategies
 (Table~\ref{tab:replay}). Over the three pairs
-and both budgets, the 95\% intervals of the sampling strategies contain the full-annotation difference in
-\val{sampling-cov-min} to \val{sampling-cov-max}\% of the replays. Their bias is at most \val{bias-max}\% of their RMSE. Random noise alone would give about
-\val{bias-noise}\% on average in \val{replays} replays. Their mean squared error is \val{formula-min} to
-\val{formula-max} times the variance that Eq.~\ref{eq:variance} predicts. So despite the approximations of Section~\ref{sec:method}, Eq.~\ref{eq:estimate} is nearly unbiased, Eq.~\ref{eq:variance} gives its variance, and the
-savings describe its real precision.
+and both budgets, the intervals of the sampling strategies contain the full-annotation difference in
+\val{sampling-cov-min} to \val{sampling-cov-max}\% of the replays. Their bias, a root mean square over the pairs of systems, is on average \val{bias-mean}\% of their RMSE and at most \val{bias-max}\%, where random noise alone would give about
+\val{bias-noise}\% on average. Their mean squared error is \val{formula-min} to
+\val{formula-max} times the variance that Eq.~\ref{eq:variance} predicts.
 
-Deterministic selection (strategies 3 and 4) on the other hand is biased \citep{zouhar-etal-2025-select}, which is why we
-leave it out of the comparison in Section~\ref{sec:results}. Selecting the more diverse half, as
-WMT25 did, stretches the system differences. They are \val{min-half-sel-div-excess} to
-\val{max-half-sel-div-excess}\% too large, but lie close to one steeper line, so their order is largely kept
-(Figure~\ref{fig:selection}). Its 95\% intervals contain the full-annotation difference in only
-\val{min-half-sel-div-cov} to \val{max-half-sel-div-cov}\% of the pairs. When comparing performance by rank, however, selection can be beneficial \citep{zouhar-etal-2025-select}.
-Selection by MetricVar orders more pairs of systems as full annotation 
-does than every sampling strategy in \val{sel-var-ranks-better} of the \val{sel-var-ranks-cases} combinations of language pair and budget. 
-We discuss why in Section~\ref{sec:limitations}.
-
-\section{How many annotations does the predictor save?}\label{sec:results}
-
-This section answers Q1 with the savings of the active sampling strategies and an ablation.
+\paragraph{Selection.} Deterministic selection (strategies 3 and 4) is biased
+\citep{zouhar-etal-2025-select}, so we leave it out of the savings below. Selecting the more diverse half, as
+WMT25 did, makes the system differences \val{min-half-sel-div-excess} to
+\val{max-half-sel-div-excess}\% too large on average, but they lie close to one steeper line, so their order is largely kept
+(Figure~\ref{fig:selection}). Its intervals contain the full-annotation difference in only
+\val{min-half-sel-div-cov} to \val{max-half-sel-div-cov}\% of the pairs of systems.
+\citet{zouhar-etal-2025-select} judge a selection by how well it ranks the systems, while we estimate the differences themselves, with intervals,
+which needs estimates without bias. By Rank (Table~\ref{tab:replay}), selection by diversity lies below the generic predictor in every combination of language pair and
+budget. Selection by MetricVar, however, ranks the systems better than every sampling strategy in
+\val{sel-var-ranks-better} of the \val{sel-var-ranks-cases} combinations (Section~\ref{sec:limitations}).
 
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_savings}
-\caption{Saving of active sampling (strategies 5 to 8) against uniform PPI++ (strategy 2) at the 25\% budget,
-with 95\% bootstrap intervals over documents. On \EnDe{} the predictors are cross-fitted, that is, fitted without
-the segment's document; \ZhEn{} and \EnRu{} use those fitted on \EnDe{} unchanged. Numbers in
-Table~\ref{tab:savings}.}\label{fig:savings}
+\caption{Saving of active sampling (strategies 5 to 8) against uniform PPI++ at the 25\% budget,
+with 95\% bootstrap intervals over documents. Numbers in the Appendix, Table~\ref{tab:savings}.}\label{fig:savings}
 \end{figure}
 
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \input{tables/tab_decomposition}
-\caption{The saving split into the metric correction and the sampling, at both budgets. Segments: in the first
-row, the size of a uniform sample whose human scores are averaged (strategy 1); below, the number with which
-another design reaches the same precision. Saved: the share of the first row that it saves (\%). Sampling only:
-the weighted mean of the human scores without the metric correction, with probabilities from a predictor of the
-signals named, fitted on \EnDe{} like the generic one; the two predictors with two signals are an ablation and
-not among the eight strategies. Last two rows of a budget: what the sampling saves when added to the correction,
-and the correction when added to the sampling, as a share of the segments that the other needs alone (correction
-only, or sampling only by the generic predictor), with 95\% bootstrap intervals; the first is the saving of
-strategy 7 against uniform PPI++. The correction saves more at the 25\% budget than at the 50\% one because it
-draws on the metric scores of the segments that are not annotated, and a larger sample leaves fewer of them.
-}\label{tab:decomposition}
+\caption{The saving split into the metric correction and the sampling. Segments: annotated segments that each design needs for the precision of the first row. Saved: against the first row (\%). Sampling only: no metric correction ($\lambda$ set to 0 in Eq.~\ref{eq:variance}), with probabilities from predictors fitted on \EnDe{} to $R_i$ (Eq.~\ref{eq:R}). Last two
+rows of a budget: what each saves when added to the other, as a share of
+the segments that the other needs alone, with 95\% bootstrap intervals.}\label{tab:decomposition}
 \end{table*}
 
-\paragraph{Savings.} The generic predictor (strategy 7) saves more annotations than diversity or MetricVar alone (strategies 5--6), and its saving against uniform PPI++ 
-carries over to the held-out pairs (Figure~\ref{fig:savings}). As the only
-signal of the predictor, diversity saves \val{min-save-diversity} to \val{max-save-diversity}\% of the
-annotations over the three pairs and MetricVar \val{min-save-metricvar} to \val{max-save-metricvar}\%. The
+\paragraph{Savings.} On all three language pairs, the generic predictor (strategy 7) saves more annotations against uniform PPI++ than diversity or MetricVar alone (strategies 5 and 6; Figure~\ref{fig:savings}):
+\val{min-over-metricvar} to \val{max-over-metricvar} points more than MetricVar. The
 generic predictor saves \val{en-de-save-generic}\% on \EnDe{} [\val{en-de-save-generic-lo},
-\val{en-de-save-generic-hi}] (cross-fitted). Applied unchanged to the held-out pairs, it saves
+\val{en-de-save-generic-hi}]. On the held-out pairs it saves
 \val{zh-en-save-generic}\% on \ZhEn{} [\val{zh-en-save-generic-lo}, \val{zh-en-save-generic-hi}] and
-\val{en-ru-save-generic}\% on \EnRu{} [\val{en-ru-save-generic-lo}, \val{en-ru-save-generic-hi}]. This is
-about as much as the \val{zh-en-inpair-generic}\% and \val{en-ru-inpair-generic}\% that a predictor
-cross-fitted on each pair itself would save (Appendix, caption of Table~\ref{tab:types-test}).
+\val{en-ru-save-generic}\% on \EnRu{} [\val{en-ru-save-generic-lo}, \val{en-ru-save-generic-hi}]. A predictor
+cross-fitted on each pair itself would save about as much, \val{zh-en-inpair-generic}\% and \val{en-ru-inpair-generic}\%
+(Appendix, Table~\ref{tab:savings}).
 
 \paragraph{Why the predictor succeeds.} Strategy 7 lowers the variance of Eq.~\ref{eq:variance} in both ways of
 Section~\ref{sec:method}, with the metric correction and with the probabilities.
-Table~\ref{tab:decomposition} separates the two at both budgets with an ablation.
-The reference is strategy 1, the average of a uniform sample. Correction only is uniform PPI++, sampling only draws by
-the generic predictor without the correction, and both together is strategy 7.
+Table~\ref{tab:decomposition} separates the two at both budgets, with strategy 1 as the reference.
 We find that the correction and the sampling complement each other. Both together save more than either on every
 pair at both budgets, and each saves about as much with the other as without it.
 At the 25\% budget, the sampling saves \val{min-quarter-sampling-only-saving} to \val{max-quarter-sampling-only-saving}\%
-alone and \val{min-save-generic} to \val{max-save-generic}\% added to the correction, which is its saving against
-uniform PPI++ (Figure~\ref{fig:savings}). The correction saves \val{min-quarter-correction-only-saving} to
+alone and \val{min-save-generic} to \val{max-save-generic}\% added to the correction (Figure~\ref{fig:savings}). The correction saves \val{min-quarter-correction-only-saving} to
 \val{max-quarter-correction-only-saving}\% alone and \val{min-quarter-correction-added-saving} to
 \val{max-quarter-correction-added-saving}\% added to the sampling.
 
-They complement each other because they draw on different information.
-The correction draws on how well the metric differences between the translations of a segment 
-predict the human ones, which the saving ratio of \citet{gao-etal-2026-metrics} 
-measures (\val{zh-en-ppsr} to \val{en-de-ppsr}, Table~\ref{tab:data}). The sampling draws 
-only on which segments are hard, and finding them needs no judgement of which translation is better. 
-Sampling by length and diversity, which use no metric scores, saves \val{min-quarter-sampling-no-metric-saving} to 
-\val{max-quarter-sampling-no-metric-saving}\% against strategy 1, so about as much as the metric 
-correction alone or more (\val{min-quarter-correction-only-saving} to \val{max-quarter-correction-only-saving}\%), 
-and MetricAvg and MetricVar add little to this (\val{min-quarter-sampling-metric-alone-saving} to 
-\val{max-quarter-sampling-metric-alone-saving}\%, Table~\ref{tab:decomposition}). A campaign without a metric can 
-therefore save annotations by sampling with signals it has anyway, and a campaign with one saves most by using both.
+They complement each other because the correction hardly changes which segments carry the metric error, so it
+leaves the sampling's choice of segments nearly unchanged.
+The correction draws on how well the metric differences between the translations of a segment
+predict the human ones, which the saving ratio of \citet{gao-etal-2026-metrics}
+measures (\val{zh-en-ppsr} to \val{en-de-ppsr}, Table~\ref{tab:data}). As these ratios are small, most of $R_i$ is
+the spread of the human scores. With $\lambda = 0$, $R_i$ measures only
+how much the human scores of a segment's translations differ.
+We find that the correction leaves the summed $R_i$ on \EnDe{} at \val{dev-r-share-nometric}\% of that value, and
+it hardly changes the order of the segments (rank correlation \val{dev-r-rank-nometric} with and without it).
+Since an error-free translation scores zero, the scores can only differ where
+errors are made, on the segments we call \emph{hard}. The sampling draws mostly on which segments these are.
+They have a low mean human score, with which COMET-22 correlates at
+\val{min-corr-across} to \val{max-corr-across}. With the scores centred within each segment, which the correction
+uses, it correlates at \val{min-corr-within} to \val{max-corr-within} (Pearson).
+Sampling by length and diversity alone, which use no metric scores, saves \val{min-quarter-sampling-no-metric-saving} to
+\val{max-quarter-sampling-no-metric-saving}\% against strategy 1 at the 25\% budget, and
+sampling by all four signals, with MetricAvg and MetricVar added, saves \val{min-quarter-metric-added} to
+\val{max-quarter-metric-added} points more (Table~\ref{tab:decomposition}).
 
-\begin{table}[!htb]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\input{tables/tab_coefficients}
-\caption{The two predictors on \EnDe. $\beta$: coefficient of Eq.~\ref{eq:predictor} with its 95\% bootstrap
-interval over documents; generic signals from the generic predictor, detectors from the predictor with
-detectors. Signals are normal scores, so $\beta$ is the change in the log of the predicted metric error per
-standard deviation. Alone: saving against uniform PPI++ (\%) of a predictor with this signal only. Change: points
-of saving when a generic signal is dropped from the four or a detector is added to them.}\label{tab:coefficients}
-\end{table}
-
-
-
-% Table 7 belongs to Section 6; it stands here so that it is set near its text.
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{3.6pt}
-\input{tables/tab_registered}
-\caption{What COMET-22 registers of one error, by severity and error type. $n$: translations with exactly this
-one error and an error-free translation of the same source to compare with. MQM: mean penalty in points (minor
-punctuation costs more than 0.1 on average on \EnRu). Reg.: mean drop of COMET-22 below the error-free
-translations, on the MQM scale ($\lambda \times$ drop), with its standard error from resampling whole documents,
-since translations of the same source share their comparison. --: fewer than 30 translations. Not shown: the
-categories without an error type (Table~\ref{tab:mapping}). On \EnRu{} critical errors count as major. Relative to a
-major mistranslation, COMET-22 registers \val{en-de-cmp-untranslated}
-[\val{en-de-cmp-untranslated-lo}, \val{en-de-cmp-untranslated-hi}] (\EnDe) and \val{zh-en-cmp-untranslated}
-[\val{zh-en-cmp-untranslated-lo}, \val{zh-en-cmp-untranslated-hi}] (\ZhEn) of major untranslated text, and
-\val{zh-en-cmp-omission} [\val{zh-en-cmp-omission-lo}, \val{zh-en-cmp-omission-hi}] (\ZhEn) and
-\val{en-ru-cmp-omission} [\val{en-ru-cmp-omission-lo}, \val{en-ru-cmp-omission-hi}] (\EnRu) of a major omission,
-with 95\% intervals. Minor untranslated text is an exception: on \EnDe{} and \EnRu{} COMET-22 registers more of
-it than of a minor mistranslation, by \val{en-de-cmp-minor-untranslated} [\val{en-de-cmp-minor-untranslated-lo},
-\val{en-de-cmp-minor-untranslated-hi}] and \val{en-ru-cmp-minor-untranslated}
-[\val{en-ru-cmp-minor-untranslated-lo}, \val{en-ru-cmp-minor-untranslated-hi}] points, from few
-translations.}\label{tab:registered}
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_pick_examples}
+\caption{What the generic predictor picks on \EnDe: eight short segments, chosen by hand from the tenths with the
+highest and the lowest sampling scores. $\pi_i$: the sampling
+probability at the 25\% budget as a multiple of the uniform one. Major:
+the number of systems, of \val{en-de-systems}, with an error marked as major. The fourth and
+the last examples go against the scores.}\label{tab:pick-examples}
 \end{table*}
 
+\paragraph{What the predictor picks.} If the saving comes from hard segments, they should get high
+sampling scores. The fifth of segments with the highest scores holds \val{min-picks-top} to
+\val{max-picks-top}\% of the summed metric error, where a random fifth holds a fifth and the fifth with the largest
+metric error \val{min-picks-best} to \val{max-picks-best}\% (Appendix, Table~\ref{tab:picks}). In the tenth with the highest scores,
+\val{min-picks-major-high} to \val{max-picks-major-high}\% of the segments have a major error in some translation, while 
+in the tenth with the lowest \val{min-picks-major-low} to \val{max-picks-major-low}\%. Table~\ref{tab:pick-examples} shows segments
+from both ends. To the author, a native speaker of German, the high-scored ones go wrong where the context decides
+the sense of a word (\emph{carts} and \emph{produce} in a shop become \emph{Karren} and \emph{Erzeugnis}) or
+a phrase is colloquial (\emph{scrimp on all manner of kit}). The low-scored ones are short and formulaic. An LLM's labels describe the highest-scored English sources as more often idiomatic and less
+often routine than the lowest-scored, also at equal length. Our own blind labels of \val{llmcheck-en-labelled-top} sources from each tenth, made by native speakers of German, agree with both differences
+(the LLM's rates corrected by our labels differ by \val{llmcheck-en-idiom-ppi-difference} [\val{llmcheck-en-idiom-ppi-difference-lo}, \val{llmcheck-en-idiom-ppi-difference-hi}] and
+\val{llmcheck-en-routine-ppi-difference} [\val{llmcheck-en-routine-ppi-difference-lo}, \val{llmcheck-en-routine-ppi-difference-hi}]
+percentage points).
+
 \section{What limits the predictor?}\label{sec:limits}
-Section~\ref{sec:results} showed that the predictor draws most of its saving from knowing which segments are hard.
+This section asks what limits the predictor and whether detectors of error types improve it (Q2).
 Translations with a major error are \val{min-any-translations} to \val{max-any-translations}\% of all translations
-but carry \val{min-any-error} to \val{max-any-error}\% of the metric error (Tables~\ref{tab:types}
-and~\ref{tab:types-test}), so a predictor that finds them before annotation could save more.
-This section asks whether it can do better by also knowing which errors the metric is likely to miss (Q2). We
-first measure how much of each type of error COMET-22 registers and compare it with a second rater. Then we add
-simple detectors for three error types to the predictor, and finally ask how much any detector could add.
-
-
-\begin{table}[tb]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\input{tables/tab_reference}
-\caption{COMET-22 beside a second human rater on \EnDe. Target: the annotation (A, B or C) whose marks decide
-the severity of an error and whose human scores are estimated. Scored by: what stands in the metric's place,
-COMET-22 or the human scores of another annotation. Registered: MQM points registered of one major
-mistranslation (penalty 5), one major untranslated error (5) and one minor mistranslation (1), as in
-Table~\ref{tab:registered}, with COMET-22 and the other annotation each rescaled by its own least-squares
-slope for fairness. Major / minor: drop of the score for a major error over the drop for a minor one; in
-MQM a major error costs \val{dev-ratio-mqm} to \val{dev-ref-penalty-later-max} times a minor one in the three
-annotations. $\dagger$: the 95\% bootstrap interval of the difference from COMET-22 excludes zero.}\label{tab:reference}
-\end{table}
+but carry \val{min-any-error} to \val{max-any-error}\% of the metric error (Table~\ref{tab:types}; Appendix,
+Table~\ref{tab:types-test}), so a predictor that finds them before annotation could save more. We
+add three simple detectors, ask why they add little and how much any detector
+could add.
 
 \begin{table}[tb]
 \centering\small
 \setlength{\tabcolsep}{1.6pt}
-\input{tables/tab_types}
-\caption{Major errors by type on \EnDe. Any: a major error of any category, including those without an error
-type (Table~\ref{tab:mapping}). Transl.: translations with such an error. $r^2$: their share of the summed metric error, where the
-translation of segment $i$ by system $s$ carries the part $S r_{is}^2$ of $R_i = S \sum_s r_{is}^2$, with $r_{is}$
-its residual $h_{is} - \lambda m_{is}$ after the mean of system $s$ and then that of segment $i$ are removed
-($\lambda$: the slope of the whole test set). AUC and Prec.\ score each translation, not each segment as in
-Table~\ref{tab:signals}: copied by the source words it keeps, minus the mean of the segment's translations;
-shortened and lengthened by its length against the segment's median. AUC: the probability that the detector
-scores a translation with such an error above one without (0.5 is chance). Prec.: of the 1\% of translations
-that the detector scores highest, the share with such an error (\%). Gain: points of saving against uniform
-PPI++ that the generic signals gain when joined by the number of systems with such an error on each segment, as
-marked in annotation A (own) or in B and C (others), or by the detector of Table~\ref{tab:signals} (det.); the
-generic signals alone save \val{en-de-inpair-generic}\%. With B or C as the target, the marks of the other add
-\val{dev-later-others-gain-min} to \val{dev-later-others-gain-max} points.}\label{tab:types}
+\resizebox{\columnwidth}{!}{\input{tables/tab_types}}
+\caption{Major errors by type on \EnDe. Transl.: translations with such an
+error. $R$: their share of the summed metric error. AUC and Top 1\%: how well the detector finds these
+translations. Gain: points of saving against uniform PPI++ added to the generic
+signals by the number of systems with such an error on each segment, as marked in annotation A
+(own) or in B and C (others, one count each), or by the detector (det.).}\label{tab:types}
 \end{table}
 
-\paragraph{What the metric registers.} We take every translation with exactly one marked error, so that
-the whole drop can be ascribed to that error, and compare its COMET-22 score with the mean score of the
-error-free translations of the same source. This assumes that
-without its error the translation would score like them. The drop is
-multiplied by $\lambda$ to put it on the MQM scale. We say that
-the metric \emph{registers} this many points of the penalty (Table~\ref{tab:registered}).
-Note that because $\lambda$ is a least-squares slope, any noisy model (e.g., a rescaled metric or another rater's score) registers less
-than the full penalty (regression dilution). However, comparisons between error types and between severities do not depend
-on this, as $\lambda$ cancels.
-
-Of the 5 points of a major mistranslation, the metric registers only \val{min-reg-major-mistranslation} to
-\val{max-reg-major-mistranslation}. For major untranslated
-text and omissions, it registers even less.
-On average, the MQM penalties of a major error are \val{min-ratio-mqm} to \val{max-ratio-mqm} times
-those of a minor one, but COMET-22 lowers its score only \val{min-ratio-metric} to \val{max-ratio-metric}
-times as much. The metric is therefore most wrong about translations with a major error, especially about
-those with untranslated text or an omission. If the
-predictor knew where these error types occur, it could sample more there.
-
-\paragraph{A second rater.} Is this small share of registered error a weakness of COMET-22, or would any reference miss as much? We
-treat a second rater like the metric, as
-\citet{proietti-etal-2025-machine} treat human raters, using the three annotations A, B and C of \EnDe{}
-(Section~\ref{sec:setup}). The annotations take turns being the \emph{target}, whose marks decide the severity of an error, and the human scores of another annotation take the place of
-the metric scores.
-
-We find a second rater misses much of an error too (Table~\ref{tab:reference}). Of the 5 points of a major
-mistranslation it registers \val{dev-ref-all-mistranslation-rater-min} to
-\val{dev-ref-all-mistranslation-rater-max} over the possible targets (COMET-22:
-\val{dev-ref-all-mistranslation-comet-min} to \val{dev-ref-all-mistranslation-comet-max}).
-With B or C as
-the target, however, the other rater registers \val{dev-ref-later-untranslated-rater-min}
-to \val{dev-ref-later-untranslated-rater-max} points of a major untranslated error and COMET-22 only
-\val{dev-ref-later-untranslated-comet-min} to \val{dev-ref-later-untranslated-comet-max}. Untranslated text can
-also be seen in the output itself, as source words that reappear, which makes it the most promising type for a
-detector.
-
-\paragraph{Detectors.} We start with simple detectors for three accuracy errors that should leave a trace in the output: \emph{copied} for
+\paragraph{Detectors.} To see which errors COMET-22 registers least, we compare each translation that has
+exactly one marked error with the error-free translations of the same source (Appendix, Table~\ref{tab:registered}).
+Among
+major errors on \EnDe, it lowers its score for untranslated text only \val{en-de-cmp-untranslated}
+[\val{en-de-cmp-untranslated-lo}, \val{en-de-cmp-untranslated-hi}] times as much as for a mistranslation,
+although MQM penalises both alike.
+We build simple detectors for three accuracy errors that should leave a trace in the output: \emph{copied} for
 untranslated text, \emph{shortened} for omissions and \emph{lengthened} for additions (Table~\ref{tab:signals}).
-Each detector measures how the systems differ, because a
-pattern that every system shares (e.g., leaving a name untranslated) does not change the differences between systems,
-and so not $R_i$.
 
-\paragraph{Savings.}
-With all three added to the generic predictor (strategy 8), the saving against
-uniform PPI++ changes by \val{en-de-gain} points from that of strategy 7 on \EnDe{} [\val{en-de-gain-lo}, \val{en-de-gain-hi}], and on
-the held-out pairs by \val{zh-en-gain} [\val{zh-en-gain-lo}, \val{zh-en-gain-hi}] and \val{en-ru-gain} points
-[\val{en-ru-gain-lo}, \val{en-ru-gain-hi}], where they make the predictor slightly worse. 
+\paragraph{Savings with detectors.}
+With the three detectors (strategy 8), the saving against
+uniform PPI++ changes by \val{en-de-gain} points on \EnDe{} [\val{en-de-gain-lo}, \val{en-de-gain-hi}]. On
+the held-out pairs it changes by \val{zh-en-gain} [\val{zh-en-gain-lo}, \val{zh-en-gain-hi}] (\ZhEn) and \val{en-ru-gain} points
+[\val{en-ru-gain-lo}, \val{en-ru-gain-hi}] (\EnRu). So the detectors make the predictor slightly worse there,
+where untranslated text carries only \val{zh-en-untranslated-error} and
+\val{en-ru-untranslated-error}\% of the metric error, against \val{en-de-untranslated-error}\% on \EnDe{}
+(Appendix, Table~\ref{tab:types-test}).
 
 \paragraph{Why the detectors add little.} Table~\ref{tab:types} shows that most of the metric
-error lies elsewhere. Omissions and additions are rare, and even the exact marks of annotation A would raise the saving by
+error lies outside their three error types: translations with a major mistranslation
+carry \val{dev-mistranslation-error}\% of it on \EnDe. Omissions and additions are rare on \EnDe, and even the marks of annotation A, that is, for each segment the number
+of systems with such a major error, would add
 only \val{en-de-known-omission-gain} and \val{en-de-known-addition-gain} points. Untranslated text carries more
-(\val{en-de-untranslated-error}\%) and copied finds it well, but added to the generic signals it gains only
-\val{en-de-with-copied-gain} point (Table~\ref{tab:coefficients}). So most of what it finds, the generic signals
-already capture.
+(\val{en-de-untranslated-error}\%) and \emph{copied} finds it well. Alone, copied saves
+\val{dev-alone-copied}\% (Appendix, Table~\ref{tab:coefficients}), but added to the generic signals it adds only
+\val{en-de-with-copied-gain} point, about as much as the marks of untranslated text in annotations B and C. So the generic signals already capture most of
+what it finds.
 
-We ask how much a better detector could add. For this, we gave the predictor the marks of raters in place of a detector, that is, for each segment, the number of systems with a major error.
-With the marks of annotation A, the target itself, it saves \val{dev-own-any-gain}
-points more, but these marks are part of the very human scores that are to be estimated. With the marks of B and C
-it saves only \val{dev-others-any-gain} points more [\val{dev-others-any-gain-lo}, \val{dev-others-any-gain-hi}],
-and for mistranslations alone \val{dev-others-mistranslation-gain}, where the marks of A save
-\val{dev-own-mistranslation-gain}. What the marks of A add is thus mostly particular to that one annotation, and
-the marks of two other raters do not reproduce it. If no detector predicts annotation A better than two other
-annotations do, these differences between raters are the main limit of the predictor, and better detectors could
-add little. A campaign can therefore leave detectors of error types out of the predictor.
+\paragraph{How much could a detector add?} To see whether better detectors are worth seeking, we gave the predictor the marks of an annotation in place of a detector, for major errors of any type.
+The marks of annotation A, the target itself, add \val{dev-own-any-gain}
+points. A detector would reach this only by reproducing the marks of A, which are part of the very human scores that are to be
+estimated. The marks of B and C, which differ from those of A (below),
+add only \val{dev-others-any-gain} points [\val{dev-others-any-gain-lo}, \val{dev-others-any-gain-hi}].
+With B or C as the target, the marks of that annotation add \val{dev-later-own-gain-min} to \val{dev-later-own-gain-max} points and those of the other of the two
+\val{dev-later-others-gain-min} to \val{dev-later-others-gain-max} points.
+So what the marks of an annotation add is mostly particular to it. Also, the annotations differ on the translations themselves: of those in which A marks a major error, B marks one in
+\val{dev-major-confirmed-b}\% [\val{dev-major-confirmed-b-lo}, \val{dev-major-confirmed-b-hi}], C in
+\val{dev-major-confirmed-c}\% [\val{dev-major-confirmed-c-lo}, \val{dev-major-confirmed-c-hi}] and neither in
+\val{dev-major-confirmed-none}\%. If what is particular to one annotation can hardly be predicted from the translations,
+the metric, which sees none of these annotations, should agree better with the mean of the three annotations than with A alone, which it does. With the mean
+as the target, the saving ratio of COMET-22 rises from \val{dev-ppsr} to
+\val{dev-ppsr-mean3}, by \val{dev-ppsr-mean3-gain} [\val{dev-ppsr-mean3-gain-lo}, \val{dev-ppsr-mean3-gain-hi}].
+Overall, if no detector predicts annotation A better than two other
+annotations do, much of what limits the predictor on \EnDe{} lies in these differences between annotations, and better
+detectors of major errors could add little.
 
 \section{Limitations}\label{sec:limitations}
 
-\paragraph{Scope.} The study only replays one year of WMT with one annotation protocol and three language pairs. The
-predictor carried over to the two held-out pairs, but we have not tested whether a predictor fitted on one pair and
-year serves other pairs, a later year or another protocol.
-It remains open whether other metrics register the error types as COMET-22 does.
-The most important limit of our error analysis, however, is the number of raters. Only
-\EnDe{} has repeated annotations, so the comparison with a second rater and the reference
-point for detectors in Section~\ref{sec:limits} rest on one language pair and three annotations.
-Each target is also a single annotation. With more raters per segment, the target could be their mean and
-the reference the marks of several others, and detectors might then add more.
+\paragraph{Cost.} The predictor favours long segments (Appendix, Table~\ref{tab:picks}), which are
+likely to take longer to annotate. We found no model of annotation time measured
+for MQM. Under the
+rough time model that \citet{zouhar-etal-2025-select} fitted to another protocol, the predictor still saves \val{min-save-generic-time}
+to \val{max-save-generic-time}\% against uniform PPI++. If cost were
+proportional to length, the saving would shrink to \val{min-save-generic-words} to \val{max-save-generic-words}\%,
+and sampling by diversity or MetricVar alone would save as much or more (point estimates without
+intervals; Appendix, Table~\ref{tab:savings}). Probabilities that also weigh the cost of a segment, once it is measured for MQM, are the next
+step for practice.
 
+\paragraph{Scope.} The study replays only one year of WMT with one annotation protocol and three language pairs, and
+\EnDe{} and \EnRu{} share their English sources, so only \ZhEn{} has sources that the predictor was not fitted on. We have not tested whether a predictor fitted on one pair and
+year serves a later year or another protocol. The intervals of the savings come from resampling the
+documents of a test set, so they cover neither the uncertainty of fitting the predictor nor other raters or other campaigns.
+We read the data only in the languages we know: German for the examples
+of \EnDe, English for the sources we labelled and Russian, at level B2, for translations of
+\EnRu, which agree with what the German examples show. No reader of Chinese checked \ZhEn.
+Only
+\EnDe{} has repeated annotations. On the held-out
+pairs the target's own marks add \val{zh-en-known-any-gain} (\ZhEn) and \val{en-ru-known-any-gain} points (\EnRu;
+Appendix, Table~\ref{tab:types-test}), and a second annotation there would test whether the limit of
+Section~\ref{sec:limits} holds.
+Moreover, the raters of \EnDe{} scored each segment in the context of its document \citep{riley-etal-2024-finding}. Like
+\citet{gao-etal-2026-metrics}, we draw single segments, so the comparison with uniform PPI++ is like for like. A
+campaign that keeps the context would thus draw documents, which we have not replayed. Our signals read each segment
+alone, although the context can decide a translation (\emph{carts} in Table~\ref{tab:pick-examples}). Signals
+that read the document, such as a segment's surprisal given the preceding ones, remain to be tried.
 
-\paragraph{Technical choices.} The results cited in Section~\ref{sec:method} cover a slope fitted on each draw only
-for uniform samples, and the intervals are asymptotic. That is why the estimate as used rests on the replay. Moreover, the sampling minimises the variance
-summed over all pairs and $R_i$ counts every pair alike (Eq.~\ref{eq:R}). For a ranking, however, mainly close pairs matter, since only their order is likely to flip. 
-Selection concentrates the annotations on segments where the systems differ, and its bias stretches the differences but largely keeps their order (Figure~\ref{fig:selection}), 
-which may explain why selection by MetricVar ranked better in some cases (Section~\ref{sec:setup}). 
-Giving close pairs more weight in $R_i$ could bring this advantage to active sampling without the bias of selection.
-
-Finally, we found no model of annotation time measured for MQM,
-so savings are counted in segments, although the generic predictor draws long segments more often. Under the
-rough model that \citet{zouhar-etal-2025-select} fitted to another protocol, it saves \val{min-save-generic-time}
-to \val{max-save-generic-time}\% against uniform PPI++, close to its saving in segments. If cost were strictly
-proportional to length, only \val{min-save-generic-words} to \val{max-save-generic-words}\%
-would remain, and sampling by MetricVar would save more (Appendix, Table~\ref{tab:savings}). 
-Thus, measuring the actual cost is a necessary next step to validate our gains.
+\paragraph{Technical choices.} The theoretical results cited in Section~\ref{sec:method} cover a slope fitted on each draw only
+for uniform samples, and the intervals are asymptotic, so the estimate as used rests on the replay. 
+Moreover, $R_i$ also counts every pair of systems alike, whereas a ranking depends mainly on close pairs,
+which may be why selection by MetricVar ranks better in some combinations (Section~\ref{sec:results}). 
+Weighting close pairs more in $R_i$ would test this and suit a campaign that reports a ranking.
 
 \section{Conclusion}\label{sec:conclusion}
 
 
 \emph{Q1.} Active sampling with a predictor of the metric error, fitted on one language pair, saves
 \val{min-save-generic} to \val{max-save-generic}\% of the annotated segments that uniform PPI++ needs for the same
-precision on three pairs, about as much as a predictor cross-fitted on each pair itself. Sampling by the predictor and
-the metric correction complement each other, and each saves about as much with the other as without it, because they
-draw on different information. The sampling needs to know only which segments are hard, for which there exist cheap and good signals, while the correction needs metric differences that predict the human ones.
+precision on three pairs at the 25\% budget, and about as much at 50\%. Sampling by the predictor and
+the metric correction complement each other, and each saves about as much with the other as without it. With
+saving ratios as small as here, they
+draw on different information: the sampling needs to know mainly which segments are hard, for which there exist cheap and good signals, while the correction needs metric differences that predict the human ones.
 
-\emph{Q2.} COMET-22 registers little of a major error and least of untranslated text and omissions, but we find that
-a second rater on \EnDe{} misses much of an error too.
-Detectors of three accuracy errors add little to the predictor on \EnDe{} and make it slightly worse on the held-out pairs.
-The major-error marks of two
-other raters also add only \val{dev-others-any-gain} points, where those of the target itself add
-\val{dev-own-any-gain}, so most of what the target's marks add is particular to that annotation. 
-If no detector predicts the target annotation better than two other annotations do, these differences between
-raters are the main limit of the predictor, and better detectors could add little, at least while the target is a
-single annotation (Section~\ref{sec:limitations}).
+\emph{Q2.} Three simple detectors of error types do not improve the predictor: the saving changes by \val{en-de-gain} points on \EnDe{}
+[\val{en-de-gain-lo}, \val{en-de-gain-hi}] and by \val{zh-en-gain} (\ZhEn) and \val{en-ru-gain} points (\EnRu) on the held-out pairs.
+On \EnDe, translations with a major mistranslation, which no detector targets, carry \val{dev-mistranslation-error}\% of the metric error, and
+the generic signals already capture most of what \emph{copied} finds. The major-error marks of
+annotations B and C add only \val{dev-others-any-gain} points there, where those of the target itself add
+\val{dev-own-any-gain}.
+If no detector predicts the target annotation better than two other annotations do, much of what limits the
+predictor on \EnDe{} lies in the differences between annotations, and better detectors of major errors could add little, at least while the
+target is a single annotation.
 
-\emph{In practice.} A campaign that pays per segment can reach the precision of uniform PPI++ with
-\val{min-save-generic} to \val{max-save-generic}\% fewer annotated segments by changing only how it draws them. It
-can set the probabilities before annotation, with a predictor fitted on another fully annotated pair from signals it
-computes anyway. 
-It should keep the metric
-correction and, on our evidence, need not build detectors of error types. 
-Without a metric, and so without the correction, length and diversity still save \val{min-quarter-sampling-no-metric-saving}
-to \val{max-quarter-sampling-no-metric-saving}\% against the plain mean of a uniform sample.
-Moreover, if the cost of a segment is proportional
-to its length, the saving of the generic predictor shrinks and sampling by MetricVar saves more (Section~\ref{sec:limitations}). 
-A campaign that pays per word should therefore sample by MetricVar.
+\emph{In practice.} Selecting the more diverse half makes the system
+differences \val{min-half-sel-div-excess} to \val{max-half-sel-div-excess}\% too large on average, so a campaign that reports
+differences should sample. If it pays per segment, it can reach the precision of uniform PPI++ with fewer annotated
+segments by
+setting the probabilities before annotation from signals it
+computes anyway. The predictor needs another language pair of the same
+campaign annotated in full, and the saving does not count these annotations.
+As the saving shrinks to \val{min-save-generic-words} to
+\val{max-save-generic-words}\% if cost is proportional
+to length (Section~\ref{sec:limitations}), the cost of MQM annotation should be measured first.
 Finally, as
-the annotations of a campaign are reused, for example as the reference of a metrics shared task
-\citep{lavie-etal-2025-findings}, it should publish the probability of each segment with its scores, so that later
-uses can weight the annotations to stand in for the whole test set.
+annotations are reused \citep[e.g.,][]{lavie-etal-2025-findings}, a campaign should publish the probability of each segment with its scores, so that later
+uses could weight them to stand in for the whole test set.
 
 %TC:ignore
 \section*{Acknowledgements}
-I thank Professor Andreas Vlachos and Pushkar Mishra for organising the course, guiding me throughout this project, 
+I thank Professor Andreas Vlachos and Pushkar Mishra for organising the course, guiding me throughout this project
 and showing me my passion for combining the knowledge of humans and machines to make better decisions.
 
 \section*{Declaration}
@@ -732,17 +651,17 @@ Setting & Value \\
 Random seed & 0, for the draws of the replay and for the bootstrap \\
 Replay & \val{replays} draws of each sampling strategy per language pair and budget; budgets of 25\% and 50\%
 of the segments \\
-Bootstrap & \val{bootstrap} resamples of whole documents; the predictor is kept, and the slope and the metric
+Bootstrap & \val{bootstrap} resamples of whole documents, 95\% percentile intervals; the predictor is not refitted, and the slope and the metric
 error are computed afresh in each resample \\
 Weighted means & weights $1/\pi_i$, divided by the sum of the weights \\
 Slope $\hat\lambda$ & one for all pairs of systems: the least-squares slope of the human on the metric differences, each pair
-measured from its weighted mean, with the weights $1/\pi_i$ on the annotated segments of each draw, similar to how PPI++ uses one slope for several estimates \citep{angelopoulos2023ppipp}.
+measured from its weighted mean, with the weights $1/\pi_i$ on the annotated segments of each draw, as PPI++ uses one slope for several estimates \citep{angelopoulos2023ppipp}.
 Fitted on all segments ($\lambda$), it minimises $\sum_i R_i$ and so the summed variance of uniform sampling; with unequal
 probabilities, Eq.~\ref{eq:variance} weights segment $i$ by $1/\pi_i - 1$, and the slope is close to the
 minimising one, not equal to it.
 \citet{gao-etal-2026-metrics} fit one slope per pair. With the slopes of the whole test set, one slope for all
 raises the variance on \EnDe{} by \val{dev-one-slope-loss}\%; in a replay of uniform PPI++ with the slopes
-fitted on each draw, one slope per pair changes the mean squared error against full annotation by at most
+fitted on each draw, one slope per pair changes the mean squared error against full annotation by up to
 \val{dev-per-pair-mse-change}\% \\
 Variance for the intervals & Eq.~\ref{eq:variance} over the annotated segments, each counted $1/\pi_i$ times, with
 the fitted slope, the weighted mean of $e_{iab}$ over the sample in place of $\bar e_{ab}$ and the sum of the weights
@@ -761,12 +680,16 @@ Cross-fitting on \EnDe & five folds that keep each document in one fold (\texttt
 Uniform share $\tau$ & the share of uniform sampling in $\pi_i \propto (1 - \tau)\, u_i / \bar u + \tau$
 \citep{pmlr-v235-zrnic24a}, with $\bar u$ the mean score; chosen on \EnDe{} from $0, 0.1, \dots, 1$ for the
 smallest summed variance of the cross-fitted scores; 0 for all four predictors \\
-Frozen before the final run & signals, coefficients, $\tau$, budgets, numbers of replays and resamples, seed \\
+Fixed before the final run & signals, coefficients, $\tau$, budgets, numbers of replays and resamples, seed \\
 Annotated segments & each segment is drawn independently, so their number varies from draw to draw around the
 budget \\
 Final run & notebook 04 of the code; it alone reads the human scores of the held-out pairs \\
 Other metrics & every metric of the collection with segment scores for \EnDe, against the standard reference
 or without a reference (\val{dev-metrics} with COMET-22) \\
+Diversity & chrF as in WMT25 \citep{kocmi-etal-2025-findings}. \citet{zouhar-etal-2025-select} measure it
+with sentence embeddings instead, which did slightly better than chrF in their comparison (their App.~A.2,
+Tables~8 and~9) \\
+Detectors & each measures how the systems differ on a segment (Table~\ref{tab:signals}), because a pattern that every system shares does not change $R_i$ \\
 Software & Python 3.13, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, scikit-learn 1.9.1, sacrebleu 2.6.0 (chrF,
 default settings) \\
 Compute & no model is trained or run; the metric scores are read from the collection \\
@@ -802,54 +725,95 @@ Any of Tables~\ref{tab:types} and~\ref{tab:types-test}, but have no row of their
 Tables~\ref{tab:registered}, \ref{tab:types} and~\ref{tab:types-test}.}\label{tab:mapping}
 \end{table*}
 
-\begin{table*}[ht]
+\begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
-\input{tables/tab_picks}
-\caption{What the generic predictor picks, with the frozen predictor (cross-fitted on \EnDe). Top: the sampling
-scores against the metric error $R_i$ (Eq.~\ref{eq:R}) from the MQM annotations; a score that knew nothing would
-put 20\% of the summed $R_i$ into its highest fifth. Middle: the tenth of segments with the highest scores beside
-the tenth with the lowest. Bottom: labels of an LLM \citep[as a judge in the sense of][]{zheng2023judging} for \val{picks-per-group}
-segments drawn at random from each tenth and shuffled. The LLM, \llmname, labelled all of them and
-saw only the source text and one fixed prompt, which asks for eight yes-or-no labels (five shown) and a difficulty
-from 1 (easy) to 3 (hard); it did not see the scores, the tenths, the translations or the annotations. Difficulty
-estimates tend to follow source length \citep{proietti-etal-2025-estimating}, so the judged difficulty is not used as
-evidence. Prompt: \texttt{docs/llm\_check.md}; labels: \texttt{results/predictor\_labels.csv}.}\label{tab:picks}
+\setlength{\tabcolsep}{3.6pt}
+\input{tables/tab_registered}
+\caption{What COMET-22 registers of one error, by severity and error type. Because $\lambda$ is a least-squares slope, any noisy scorer, a metric or another annotation, registers less than the full penalty (regression dilution), so only comparisons between rows are read. $n$: translations with exactly this
+one error and an error-free translation of the same source to compare with; we assume that without its error the
+translation would score like them. MQM: mean penalty in points (minor
+punctuation costs more than 0.1 on average on \EnRu). Reg.: mean drop of COMET-22 below the error-free
+translations, on the MQM scale ($\lambda \times$ drop), with its standard error from resampling whole documents,
+since translations of the same source share their comparison. --: fewer than 30 translations. Not shown: the
+categories without an error type (Table~\ref{tab:mapping}). On \EnRu{} critical errors count as major. On average, the MQM penalty of a major error is \val{min-ratio-mqm} to \val{max-ratio-mqm} times that of a minor
+one, but COMET-22 lowers its score only \val{min-ratio-metric} to \val{max-ratio-metric} times as much. Relative to a
+major mistranslation, COMET-22 registers \val{en-de-cmp-untranslated}
+[\val{en-de-cmp-untranslated-lo}, \val{en-de-cmp-untranslated-hi}] (\EnDe) and \val{zh-en-cmp-untranslated}
+[\val{zh-en-cmp-untranslated-lo}, \val{zh-en-cmp-untranslated-hi}] (\ZhEn) of major untranslated text, and
+\val{zh-en-cmp-omission} [\val{zh-en-cmp-omission-lo}, \val{zh-en-cmp-omission-hi}] (\ZhEn) and
+\val{en-ru-cmp-omission} [\val{en-ru-cmp-omission-lo}, \val{en-ru-cmp-omission-hi}] (\EnRu) of a major omission,
+with 95\% intervals. Minor untranslated text may be an exception: on \EnDe{} and \EnRu{} COMET-22 registers more of
+it than of a minor mistranslation, by \val{en-de-cmp-minor-untranslated} [\val{en-de-cmp-minor-untranslated-lo},
+\val{en-de-cmp-minor-untranslated-hi}] and \val{en-ru-cmp-minor-untranslated}
+[\val{en-ru-cmp-minor-untranslated-lo}, \val{en-ru-cmp-minor-untranslated-hi}] points, from few
+translations.}\label{tab:registered}
 \end{table*}
 
 \begin{table*}[ht]
 \centering\small
-\setlength{\tabcolsep}{4pt}
-\input{tables/tab_pick_examples}
-\caption{What the generic predictor picks on \EnDe: eight short and clear segments, chosen by hand from the two
-tenths that the judge read (Table~\ref{tab:picks}). $\pi_i$: the sampling probability as a multiple of the
-uniform one. Major: the number of systems, of \val{en-de-systems}, with an error that the MQM rater marked as
-major. The translation shown is one system's: where systems make major errors, one with the most frequent major
-error span, otherwise the translation that most systems give. Two examples go against the scores: the fourth has
-a high score and no major error, and in the last three systems keep the word \emph{Home}, which the rater marked
-as a major error. A native speaker of German checked the translations and the marked errors.}\label{tab:pick-examples}
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_picks}
+\caption{What the generic predictor picks, with the predictor as fixed on \EnDe{} (cross-fitted there). Top: the sampling
+scores against the metric error $R_i$ (Eq.~\ref{eq:R}) from the MQM annotations; a score that knew nothing would
+put 20\% of the summed $R_i$ into its highest fifth. Middle: the tenth of segments with the highest scores beside
+the tenth with the lowest. Bottom: labels of an LLM in place of a human reader \citep[cf.\ LLM-as-a-judge,][]{zheng2023judging} for \val{picks-per-group}
+segments drawn at random from each tenth and shuffled, zero-shot with written definitions
+\citep[as in][]{gilardi2023chatgpt}. The LLM, \llmname, labelled all of them and
+saw only the source text and one fixed prompt, which asks for eight yes-or-no labels (five shown) and a difficulty
+from 1 (easy) to 3 (difficult); it did not see the scores, the tenths, the translations or the annotations. Difficulty
+estimates tend to follow source length \citep{proietti-etal-2025-estimating}, so the judged difficulty is not used as
+evidence. Only the two labels of Table~\ref{tab:llm-check} were checked by a human reader. Prompt: \texttt{docs/llm\_check.md}; labels: \texttt{results/predictor\_labels.csv}. The examples of
+Table~\ref{tab:pick-examples} were chosen by hand from the two tenths that the LLM read, as short and clear
+segments; the translation shown is one system's: where systems make major errors, one with the most frequent
+major error span, otherwise the translation that most systems give. In its last example three systems keep the
+word \emph{Home}, which the rater marked as a major error.}\label{tab:picks}
 \end{table*}
+
+\begin{table}[ht]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_coefficients}
+\caption{The two predictors on \EnDe. $\beta$: coefficient of Eq.~\ref{eq:predictor} with its 95\% bootstrap
+interval over documents; generic signals from the generic predictor, detectors from the predictor with
+detectors. Signals are normal scores, so $\beta$ is the change in the log of the predicted metric error per
+standard deviation. Alone: saving against uniform PPI++ (\%) of a predictor with this signal only. Change: points
+of saving when a generic signal is dropped from the four or a detector is added to them.}\label{tab:coefficients}
+\end{table}
 
 \begin{table}[ht]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \resizebox{\columnwidth}{!}{\input{tables/tab_savings}}
 \caption{Saving against uniform PPI++ (\%) at the 25\% budget, the numbers of Figure~\ref{fig:savings}.
-Segments: saving in annotated segments with its 95\% bootstrap interval; at the 50\% budget these differ by at
-most \val{saving-budget-gap} points. Time: with the rough time model of \citet{zouhar-etal-2025-select}, 33.7 per
-segment plus 0.15 per source word (only their ratio matters). Words: with a cost proportional to the length of
+Segments: saving in annotated segments with its 95\% bootstrap interval; at the 50\% budget these differ by up to
+\val{saving-budget-gap} points. Time: with the rough time model of \citet{zouhar-etal-2025-select}, 33.7 per
+segment plus 0.15 per unit of source length, here per word (only their ratio matters). Words: with a cost proportional to the length of
 the source. Length is counted in characters for the Chinese sources of \ZhEn, so the time model gives length
-more weight there.}\label{tab:savings}
+more weight there. A generic predictor cross-fitted within a held-out pair itself saves
+\val{zh-en-inpair-generic}\% of the segments on \ZhEn{} and \val{en-ru-inpair-generic}\% on \EnRu. Against MetricVar
+alone, the generic predictor saves \val{en-de-over-metricvar} [\val{en-de-over-metricvar-lo}, \val{en-de-over-metricvar-hi}] (\EnDe),
+\val{zh-en-over-metricvar} [\val{zh-en-over-metricvar-lo}, \val{zh-en-over-metricvar-hi}] (\ZhEn) and
+\val{en-ru-over-metricvar} [\val{en-ru-over-metricvar-lo}, \val{en-ru-over-metricvar-hi}] points more (\EnRu), paired over the
+same resamples.}\label{tab:savings}
 \end{table}
 
 \begin{table}[ht]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \input{tables/tab_types_test}
-\caption{Major errors by type on the two held-out pairs, with the columns of Table~\ref{tab:types} except Prec.\
-and the gain from the marks of other raters, which only \EnDe{} has; on \EnRu{} critical errors count as major. The gains are over the generic signals
-cross-fitted within each pair, which save \val{zh-en-inpair-generic}\% (\ZhEn) and \val{en-ru-inpair-generic}\%
-(\EnRu).}\label{tab:types-test}
+\caption{Major errors by type on the two held-out pairs, with the columns of Table~\ref{tab:types} except Top 1\%
+and the gain from the marks of annotations B and C, which only \EnDe{} has; on \EnRu{} critical errors count as major.
+The gains are over the generic signals
+cross-fitted within each pair, which save \val{zh-en-inpair-generic}\% (\ZhEn), \val{en-ru-inpair-generic}\%
+(\EnRu) and, as the base of the gains of Table~\ref{tab:types}, \val{en-de-inpair-generic}\% (\EnDe). The columns of both tables in detail: Any
+includes the categories without an error type (Table~\ref{tab:mapping}). $R$: the
+translation of segment $i$ by system $s$ carries the part $S r_{is}^2$ of $R_i = S \sum_s r_{is}^2$, with $r_{is}$
+its residual $h_{is} - \lambda m_{is}$ after the mean of system $s$ and then that of segment $i$ are removed
+($\lambda$: the slope of the whole test set). AUC and Top 1\% score each translation, not each segment as in
+Table~\ref{tab:signals}: copied by the source words it keeps, minus the mean of the segment's translations;
+shortened and lengthened by its length against the segment's median. AUC: the probability that the detector
+scores a translation with such an error above one without (0.5 is chance). Top 1\%: of the 1\% of translations
+that the detector scores highest, the share with such an error (\%).}\label{tab:types-test}
 \end{table}
 
 \begin{table}[ht]
@@ -858,11 +822,14 @@ cross-fitted within each pair, which save \val{zh-en-inpair-generic}\% (\ZhEn) a
 \input{tables/tab_metrics}
 \caption{Other metrics of the collection on \EnDe, each put in the place of COMET-22: COMET-22, the best metric
 of each kind in the official ranking of the WMT22 metrics task \citep{freitag-etal-2022-results}, and BLEU
-\citep{papineni-etal-2002-bleu}. Saving ratio: as in Table~\ref{tab:data}. Major / minor: drop of the score for a
+\citep{papineni-etal-2002-bleu}. Saving ratio: as defined in Section~\ref{sec:setup}. Major / minor: drop of the score for a
 major error over the drop for a minor one; in MQM a major error costs \val{dev-ratio-mqm} times a minor one.
 Saved: saving against uniform PPI++ (\%) of the generic predictor, refitted and cross-fitted for each metric,
 with the metric in the estimate and its own MetricAvg and MetricVar among the signals. Last two rows: the
-smallest and the largest value over all \val{dev-metrics} metrics.}\label{tab:metrics}
+smallest and the largest value over all \val{dev-metrics} metrics. Newer learned metrics are not in the
+collection for this test set and would leak: MetricX-23 chose its checkpoints on the \EnDe{} and \ZhEn{} ratings
+\citep{juraska-etal-2023-metricx} and xCOMET was trained on the ratings outside the news domain
+\citep{guerreiro-etal-2024-xcomet}.}\label{tab:metrics}
 \end{table}
 
 \begin{table*}[ht]
@@ -871,7 +838,7 @@ smallest and the largest value over all \val{dev-metrics} metrics.}\label{tab:me
 \resizebox{\textwidth}{!}{\input{tables/tab_llm_check}}
 \caption{The LLM's labels of Table~\ref{tab:picks} against a human reader, on the English sources, which \EnDe{}
 and \EnRu{} share: of the \val{llmcheck-en-texts} judged English sources not shown in Table~\ref{tab:pick-examples},
-a random 30 from each tenth, labelled by the author with the definitions of the prompt. Agreement and Scott's
+a random 30 from each tenth, labelled with the definitions of the prompt from a shuffled file that showed neither the tenth nor the LLM's labels. Agreement and Scott's
 $\pi$ \citep{scott1955reliability} between the reader and the LLM on these \val{llmcheck-en-labelled} texts, with
 95\% bootstrap intervals. LLM: the rate of the label in the tenth with the highest and with the lowest scores, and
 the $p$ of their difference at equal length (texts in bins of five words, the tenth permuted within each bin,

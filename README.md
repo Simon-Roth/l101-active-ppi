@@ -44,7 +44,7 @@ read (`ppi_mt/data.py`).
 ## Tests
 
 ```bash
-python -m pytest -q                  # 63 tests, under a minute
+python -m pytest -q                  # 64 tests, under a minute
 ```
 
 ## Reproduce the paper
@@ -76,20 +76,20 @@ in the last digits of a floating-point number between machines.
 | Figure 1, selection against full annotation | `04_test` §2 | `paper/figures/fig_selection.pdf` |
 | Figure 2, the savings | `04_test` §3 | `fig_savings.pdf` |
 | Table 5, the saving split into correction and sampling, with the ablation of the metric signals | `04_test` §7 | `tab_decomposition.tex` |
-| Table 6, the coefficients | `03_predictor` §5 | `tab_coefficients.tex` |
-| Table 7, what COMET-22 registers | `04_test` §4 | `tab_registered.tex` |
-| Table 8, COMET-22 beside a second rater | `02_error_types` §3 | `tab_reference.tex` |
-| Table 9, error types and detectors on en→de | `03_predictor` §3 | `tab_types.tex` |
-| Table 10, the settings; Table 11, the mapping of categories | typed; numbers from `01`, `03`, `04` | `paper/paper.tex` |
-| Table 12, what the predictor picks | `04_test` §8 | `tab_picks.tex` |
-| Table 13, examples of what the predictor picks on en→de | `04_test` §8 | `tab_pick_examples.tex` |
-| Table 14, the savings in segments, time and words | `04_test` §3 | `tab_savings.tex` |
-| Table 15, error types on the held-out pairs | `04_test` §5 | `tab_types_test.tex` |
-| Table 16, other metrics on en→de | `03_predictor` §7 | `tab_metrics.tex` |
-| Table 17, the language model's labels of Table 12 against a human reader | `05_llm_check` §4 | `tab_llm_check.tex` |
+| Table 6, examples of what the predictor picks on en→de | `04_test` §8 | `tab_pick_examples.tex` |
+| Table 7, error types and detectors on en→de | `03_predictor` §3 | `tab_types.tex` |
+| Table 8, the settings; Table 9, the mapping of categories | typed; numbers from `01`, `03`, `04` | `paper/paper.tex` |
+| Table 10, what COMET-22 registers | `04_test` §4 | `tab_registered.tex` |
+| Table 11, what the predictor picks | `04_test` §8 | `tab_picks.tex` |
+| Table 12, the coefficients | `03_predictor` §5 | `tab_coefficients.tex` |
+| Table 13, the savings in segments, time and words | `04_test` §3 | `tab_savings.tex` |
+| Table 14, error types on the held-out pairs | `04_test` §5 | `tab_types_test.tex` |
+| Table 15, other metrics on en→de | `03_predictor` §7 | `tab_metrics.tex` |
+| Table 16, the language model's labels of Table 11 against a human reader | `05_llm_check` §4 | `tab_llm_check.tex` |
+| Not in the paper: COMET-22 beside a second rater per error class (dropped, LOG #091) | `02_error_types` §3 | `tab_reference.tex` |
 | Numbers in the text | all five, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
 
-One input of Table 12 is not computed by the notebooks: the labels that a language model, used as a judge, gave
+One input of Table 11 is not computed by the notebooks: the labels that a language model, used as a judge, gave
 to 240 source segments (`results/predictor_labels.csv`). How the segments were drawn, the prompt and what the
 judge saw are in [`docs/llm_check.md`](docs/llm_check.md); notebook 04 checks that the labels belong to the
 sample it draws. Notebook 05 checks two of these labels, idiom and routine, against a human reader who labelled a random 60
@@ -113,10 +113,10 @@ ppi_mt/          the code, one module per step, each with its formula in the doc
 tests/           pytest checks of every module
 notebooks/       01 select or sample (en→de) · 02 error types (en→de) · 03 predictor and freeze (en→de) ·
                  04 all three pairs; the only notebook that reads the held-out human scores ·
-                 05 the language model's labels of Table 12 against a human reader
+                 05 the language model's labels of Table 11 against a human reader
 results/         cached signals, the frozen predictors, the numbers and tables behind the paper (tracked)
 paper/           paper.tex, paper.pdf, custom.bib; numbers.tex, tables/ and figures/ are written by the notebooks
-docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 12 (sample, prompt, what the judge saw,
+docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 11 (sample, prompt, what the judge saw,
                  the check against a human reader)
 scripts/         download_data.sh, wordcount.py
 data/            the downloaded data (not tracked)

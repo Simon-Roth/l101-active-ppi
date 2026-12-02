@@ -7,6 +7,8 @@
  "dev-ppi-gain": "15.5",
  "dev-corr-across": "0.60",
  "dev-corr-within": "0.39",
+ "dev-r-rank-nometric": "0.90",
+ "dev-r-share-nometric": "84",
  "dev-half-mqm": "1.88",
  "dev-rest-mqm": "0.80",
  "dev-half-errors": "57",

@@ -18,7 +18,8 @@ puts the reaction to major and to minor errors into one number.
 The other functions describe an error type by the translations that have a major error of it: how much of the
 metric's error they carry (`shares`), how well a label-free detector separates them from all other translations
 (`detectability`), how many of the translations that a detector flags have the error (`precision`), and what
-knowledge of them would add to a sampling rule (`worth_scores`, `worth`).
+knowledge of them would add to a sampling rule (`worth_scores`, `worth`). `confirmed` asks how often another
+annotation of the same translations marks a major error where the target annotation does.
 """
 from dataclasses import replace
 
@@ -193,6 +194,31 @@ def major(c: Campaign, errors: pd.DataFrame, error_type: str = None) -> np.ndarr
     out = np.zeros(c.m.shape, dtype=bool)
     out[e.i.to_numpy(), e.s.to_numpy()] = True
     return out
+
+
+def confirmed(c: Campaign, errors: pd.DataFrame, others: dict, reps: int = 1000, seed: int = 0) -> pd.DataFrame:
+    """Of the translations in which the target annotation marks a major error, the share in which another
+    annotation of the same translations marks one too.
+
+    `errors` are the marks of the target annotation and `others` is {name: marks of another annotation}. With
+    A_is = 1 if the target marks a major error of any category in the translation of segment i by system s, and
+    B_is the same for another annotation,
+
+        share(B) = sum_is A_is B_is / sum_is A_is .
+
+    The last row, "none", is the share of these translations in which no other annotation marks a major error.
+    Columns: share, and lo, hi, its 95% percentile interval from `reps` resamples of whole documents.
+    """
+    target = major(c, errors)
+    marks = {name: major(c, e) for name, e in others.items()}
+    marks["none"] = ~np.any(list(marks.values()), axis=0)
+
+    def shares(idx):
+        return [(target[idx] & m[idx]).sum() / target[idx].sum() for m in marks.values()]
+
+    point = shares(np.arange(len(c.h)))
+    lo, hi = np.percentile([shares(idx) for idx in resamples(c.doc, reps, seed)], [2.5, 97.5], axis=0)
+    return pd.DataFrame({"share": point, "lo": lo, "hi": hi}, index=list(marks))
 
 
 def shares(c: Campaign, errors: pd.DataFrame, types=TYPES) -> pd.DataFrame:

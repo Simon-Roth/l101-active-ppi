@@ -7,9 +7,11 @@ A number (\\val{key}) and an inline formula count as one word each. A citation i
 word, and as the three to four words it prints ("Zouhar et al., 2025"). texcount counts a citation, a \\ref
 and an inline formula as no word, and headings not at all, so its count is lower.
 
-The table printed here is a cautious count. The count that the paper states is that of texcount, the usual
-tool for LaTeX ("words in text": abstract and main text; headings, captions, formulas, references and appendix
-are not counted). It is printed below the table when texcount is installed.
+The table printed here is a cautious count. The count that the paper states follows the department's definition
+for project reports: the main text without the abstract, with the captions of the main-text floats and the
+footnotes, as texcount counts them (texcount -sum=1,0,1 on the paper with the abstract removed; headings,
+formulas, references and the appendix are not counted). It is printed below the table when texcount is installed,
+together with texcount's count of abstract and main text and the number of words in headings.
 
     python scripts/wordcount.py            print the table
     python scripts/wordcount.py --write    also write paper/wordcount.tex, from which the title block of the
@@ -57,8 +59,20 @@ print(f"{'Captions (not included above)':42s}{sum(words(c, 1) for c in captions)
 stated = total[0] + a1
 if shutil.which("texcount"):
     out = subprocess.run(["texcount", "-1", "-sum=1,0,0", path.name], cwd=path.parent, capture_output=True, text=True).stdout
+    print(f"{'texcount, abstract and main text':42s}{int(re.match(r'\d+', out.strip()).group(0)):18d}")
+    # the department's definition: no abstract; captions of the main-text floats and footnotes included
+    full = path.read_text(encoding="utf-8")
+    cut = re.sub(r"\\begin\{abstract\}.*?\\end\{abstract\}", "", full, flags=re.S)
+    tmp = path.parent / "_wordcount_noabstract.tex"
+    tmp.write_text(cut, encoding="utf-8")
+    try:
+        out = subprocess.run(["texcount", "-1", "-sum=1,0,1", tmp.name], cwd=path.parent, capture_output=True, text=True).stdout
+        heads = subprocess.run(["texcount", "-1", "-sum=0,1,0", tmp.name], cwd=path.parent, capture_output=True, text=True).stdout
+    finally:
+        tmp.unlink()
     stated = int(re.match(r"\d+", out.strip()).group(0))
-    print(f"{'texcount, words in text (stated in the paper)':42s}{stated:18d}")
+    print(f"{'department: main text, captions, footnotes':42s}{stated:18d}   (stated in the paper)")
+    print(f"{'  headings, not included':42s}{int(re.match(r'\d+', heads.strip()).group(0)):18d}")
 if "--write" in sys.argv:
     (path.parent / "wordcount.tex").write_text(
         "% Written by scripts/wordcount.py --write. Do not edit.\n"
