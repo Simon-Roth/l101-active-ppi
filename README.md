@@ -79,22 +79,22 @@ in the last digits of a floating-point number between machines.
 | Table 6, examples of what the predictor picks on en→de | `04_test` §8 | `tab_pick_examples.tex` |
 | Table 7, error types and detectors on en→de | `03_predictor` §3 | `tab_types.tex` |
 | Table 8, the settings; Table 9, the mapping of categories | typed; numbers from `01`, `03`, `04` | `paper/paper.tex` |
-| Table 10, what COMET-22 registers | `04_test` §4 | `tab_registered.tex` |
-| Table 11, what the predictor picks | `04_test` §8 | `tab_picks.tex` |
-| Table 12, the coefficients | `03_predictor` §5 | `tab_coefficients.tex` |
-| Table 13, the savings in segments, time and words | `04_test` §3 | `tab_savings.tex` |
+| Table 10, other metrics on en→de | `03_predictor` §7 | `tab_metrics.tex` |
+| Table 11, the savings in segments, time and words | `04_test` §3 | `tab_savings.tex` |
+| Table 12, what the predictor picks | `04_test` §8 | `tab_picks.tex` |
+| Table 13, the language model's labels of Table 12 against human readers | `05_llm_check` §4 | `tab_llm_check.tex` |
 | Table 14, error types on the held-out pairs | `04_test` §5 | `tab_types_test.tex` |
-| Table 15, other metrics on en→de | `03_predictor` §7 | `tab_metrics.tex` |
-| Table 16, the language model's labels of Table 11 against a human reader | `05_llm_check` §4 | `tab_llm_check.tex` |
+| Table 15, the coefficients | `03_predictor` §5 | `tab_coefficients.tex` |
+| Table 16, what COMET-22 registers | `04_test` §4 | `tab_registered.tex` |
 | Not in the paper: COMET-22 beside a second rater per error class (dropped, LOG #091) | `02_error_types` §3 | `tab_reference.tex` |
 | Numbers in the text | all five, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
 
-One input of Table 11 is not computed by the notebooks: the labels that a language model, used as a judge, gave
+One input of Table 12 is not computed by the notebooks: the labels that a language model, used as a judge, gave
 to 240 source segments (`results/predictor_labels.csv`). How the segments were drawn, the prompt and what the
 judge saw are in [`docs/llm_check.md`](docs/llm_check.md); notebook 04 checks that the labels belong to the
-sample it draws. Notebook 05 checks two of these labels, idiom and routine, against a human reader who labelled a random 60
-of the English source texts (`results/human_check_en_subset_blind.csv`, the file the reader was given, and
-`results/human_check_en_subset.csv`, the labels); the texts and the rule were fixed in `docs/llm_check.md` before
+sample it draws. Notebook 05 checks two of these labels, idiom and routine, against five native speakers of German who labelled a random 60
+of the English source texts blind (`results/human_check_en_subset_blind.csv`, the file the readers were given, and
+`results/human_check_en_subset.csv`, their majority labels); the texts and the rule were fixed in `docs/llm_check.md` before
 the labelling.
 
 ## Layout
@@ -108,16 +108,16 @@ ppi_mt/          the code, one module per step, each with its formula in the doc
    predictor     the log-linear predictor (Eq. 4), the freeze, and what the predictor finds
    errors        what the metric registers of each MQM error type; detectors; a second rater
    evaluate      the replay, selection, bootstrap over documents, the split of the saving
-   agreement     a language model against a human reader: agreement, rates at equal length, prediction-powered rates
+   agreement     a language model against human readers: agreement, rates at equal length, prediction-powered rates
    figures       numbers, tables and figures on their way into the paper
 tests/           pytest checks of every module
 notebooks/       01 select or sample (en→de) · 02 error types (en→de) · 03 predictor and freeze (en→de) ·
                  04 all three pairs; the only notebook that reads the held-out human scores ·
-                 05 the language model's labels of Table 11 against a human reader
+                 05 the language model's labels of Table 12 against human readers (Table 13)
 results/         cached signals, the frozen predictors, the numbers and tables behind the paper (tracked)
 paper/           paper.tex, paper.pdf, custom.bib; numbers.tex, tables/ and figures/ are written by the notebooks
-docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 11 (sample, prompt, what the judge saw,
-                 the check against a human reader)
+docs/            llm_check.md: the LLM-as-a-judge evaluation behind Table 12 (sample, prompt, what the judge saw,
+                 the check against human readers)
 scripts/         download_data.sh, wordcount.py
 data/            the downloaded data (not tracked)
 ```
