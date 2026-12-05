@@ -1,9 +1,9 @@
-group,segment,source,system,translation,major spans,error types,probability / uniform,systems with a major error,metric error / mean
-high,494,Step 5: Go through the carts looking for anything cold and produce.,Lan-Bridge,Schritt 5: Gehen Sie durch die Karren und suchen Sie nach etwas Kaltem und Erzeugnis.,Erzeugnis | Karren,mistranslation,2.098143799344771,13,3.9215735565657197
-high,497,You can scrimp on all manner of kit but not on a sleeping bag.,M2M100_1.2B-B4,"Sie können auf allen Arten von Kit scrimp, aber nicht auf einem Schlafsack.",Kit scrimp,mistranslation,1.8995607891356991,6,1.119332126107464
-high,293,"If you want to do that, you have to join the ""scouts battalion"" where you will be a professional military dude with pay and such.",Online-W,"Wenn du das möchtest, musst du dem ""Pfadfinderbataillon"" beitreten, wo du als Berufssoldat bezahlt wirst und so weiter.",Pfadfinderbataillon,mistranslation,1.9065130718906238,4,2.3422523036386935
-high,979,"This has been discontinued so will not be returning to stock, we do apologize.",JDExploreAcademy,"Dies wurde eingestellt, wird also nicht wieder auf Lager sein, wir entschuldigen uns.",,,1.77348131564164,0,0.8833402002447598
-low,708,Thank you for the information.,JDExploreAcademy,Vielen Dank für die Informationen.,,,0.39686592502504525,0,0.03186701117774338
-low,1203,Cyber attacks are now seen as the biggest threat to financial stability.,M2M100_1.2B-B4,Cyberangriffe werden heute als die größte Bedrohung für die Finanzstabilität angesehen.,,,0.4925477552198298,0,0.030243813389513746
-low,954,2 minutes please,JDExploreAcademy,2 Minuten bitte,,,0.3346272921234493,0,0.041750734838853186
-low,203,Go to your Home screen.,OpenNMT,Gehen Sie zu Ihrem Home-Bildschirm.,Home,untranslated,0.5332164022796763,3,1.4848345233097533
+group,segment,source,system,translation,major spans,probability / uniform,systems with a major error
+high,494,Step 5: Go through the carts looking for anything cold and produce.,Lan-Bridge,Schritt 5: Gehen Sie durch die Karren und suchen Sie nach etwas Kaltem und Erzeugnis.,Erzeugnis | Karren,2.098143799344771,13
+high,497,You can scrimp on all manner of kit but not on a sleeping bag.,M2M100_1.2B-B4,"Sie können auf allen Arten von Kit scrimp, aber nicht auf einem Schlafsack.",Kit scrimp,1.8995607891356991,6
+high,293,"If you want to do that, you have to join the ""scouts battalion"" where you will be a professional military dude with pay and such.",Online-W,"Wenn du das möchtest, musst du dem ""Pfadfinderbataillon"" beitreten, wo du als Berufssoldat bezahlt wirst und so weiter.",Pfadfinderbataillon,1.9065130718906238,4
+high,979,"This has been discontinued so will not be returning to stock, we do apologize.",JDExploreAcademy,"Dies wurde eingestellt, wird also nicht wieder auf Lager sein, wir entschuldigen uns.",,1.77348131564164,0
+low,708,Thank you for the information.,JDExploreAcademy,Vielen Dank für die Informationen.,,0.39686592502504525,0
+low,1203,Cyber attacks are now seen as the biggest threat to financial stability.,M2M100_1.2B-B4,Cyberangriffe werden heute als die größte Bedrohung für die Finanzstabilität angesehen.,,0.4925477552198298,0
+low,954,2 minutes please,JDExploreAcademy,2 Minuten bitte,,0.3346272921234493,0
+low,203,Go to your Home screen.,OpenNMT,Gehen Sie zu Ihrem Home-Bildschirm.,Home,0.5332164022796763,3

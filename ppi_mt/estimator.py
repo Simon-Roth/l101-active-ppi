@@ -127,6 +127,7 @@ def estimate(h: np.ndarray, m: np.ndarray, pi: np.ndarray, m_bar: np.ndarray, us
     With per_pair=True every pair gets its own slope (`pair_slopes`), as in Gao et al. (2026, Eq. 4 with the slope
     of their Theorem 2), and lam is the (K,) array of these slopes.
     """
+    assert len(h) >= 2 and (pi > 0).all(), "at least two annotated segments with positive probabilities"
     w = 1.0 / pi
     a, b = pairs(h.shape[1])
     h_w = (w[:, None] * h).sum(0) / w.sum()
@@ -143,3 +144,55 @@ def estimate(h: np.ndarray, m: np.ndarray, pi: np.ndarray, m_bar: np.ndarray, us
         diff, e = theta[a] - theta[b], r[:, a] - r[:, b]
     var = (((1 - pi) * w ** 2)[:, None] * e ** 2).sum(0) / w.sum() ** 2
     return diff, var, lam
+
+
+def document_metric_error(h: np.ndarray, m: np.ndarray, doc: np.ndarray):
+    """Document-level metric error R_d for single-stage cluster sampling of whole documents (Sarndal et al., 1992,
+    Sec. 4.2 and Result 5.7.1; paper, Section 6).
+
+    With r_is the segment residual on all N segments (`residuals`), the residual of document d is the sum
+    E_ds = sum_{i in d} r_is, and its metric error is R_d = S * sum_s E_ds^2 = sum_{a<b} (E_da - E_db)^2.
+    For independent document sampling with probabilities pi_d, the approximate summed variance over all pairs is
+    (1 / N^2) * sum_d (1 / pi_d - 1) * R_d.
+
+    Returns (docs, R_doc, counts): sorted unique document identifiers, (D,) metric error per document, and (D,)
+    number of segments in each document.
+    """
+    r, _ = residuals(h, m)
+    docs, inv = np.unique(doc, return_inverse=True)
+    D, S = len(docs), h.shape[1]
+    E = np.zeros((D, S))
+    np.add.at(E, inv, r)
+    counts = np.bincount(inv, minlength=D).astype(float)
+    return docs, S * (E ** 2).sum(1), counts
+
+
+def document_estimate(h: np.ndarray, m: np.ndarray, doc: np.ndarray, pi_doc: np.ndarray, m_bar: np.ndarray,
+                      use_metric: bool = True):
+    """Weighted PPI++ from annotated documents (cluster ratio estimator; Sarndal et al., 1992, Sec. 4.2, 5.7).
+
+        h, m     (n_seg, S) human and metric scores of all segments in the annotated documents
+        doc      (n_seg,) document identifier of each annotated segment
+        pi_doc   (n_seg,) inclusion probability of each segment's document
+        m_bar    (S,) mean metric score of each system over all N segments
+
+    Returns (diff, var, lam), where `var` sums residuals within each annotated document before squaring,
+    matching Datta and Polson (2026, Eq. 2.13) at the document level.
+    """
+    assert len(h) >= 2 and (pi_doc > 0).all(), "at least two segments with positive document probabilities"
+    w = 1.0 / pi_doc
+    a, b = pairs(h.shape[1])
+    h_w = (w[:, None] * h).sum(0) / w.sum()
+    m_w = (w[:, None] * m).sum(0) / w.sum()
+    lam = slope(h, m, w) if use_metric else 0.0
+    theta = h_w + lam * (m_bar - m_w)
+    r = (h - h_w) - lam * (m - m_w)
+    docs, inv = np.unique(doc, return_inverse=True)
+    D = len(docs)
+    E = np.zeros((D, h.shape[1]))
+    np.add.at(E, inv, r)
+    p_d = np.empty(D)
+    p_d[inv] = pi_doc
+    e_doc = E[:, a] - E[:, b]
+    var = (((1 - p_d) / p_d ** 2)[:, None] * e_doc ** 2).sum(0) / w.sum() ** 2
+    return theta[a] - theta[b], var, lam

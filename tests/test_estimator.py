@@ -143,3 +143,25 @@ def test_metric_error_is_the_coefficient_of_imberg_et_al():
     L = np.vstack([np.eye(K), g.mean(0)])                               # column p: a_p + lam * mean(g_p)
     c = ((psi @ np.linalg.inv(H) @ L) ** 2).sum(1)
     assert np.allclose(c, est.metric_error(h, m) / N ** 2)
+
+
+def test_document_level_estimator():
+    """Document-level cluster estimation agrees with full annotation when every document is annotated and
+    matches segment-level when each segment is its own document."""
+    h, m = campaign(N=120, S=4)
+    N, S = h.shape
+    a, b = est.pairs(S)
+    truth = h.mean(0)[a] - h.mean(0)[b]
+    # Single-segment documents reproduce segment-level metric_error and estimate
+    seg_doc = np.arange(N)
+    docs, R_doc, counts = est.document_metric_error(h, m, seg_doc)
+    assert np.array_equal(docs, seg_doc) and np.allclose(counts, 1) and np.allclose(R_doc, est.metric_error(h, m))
+    pi = np.full(N, 0.4)
+    sel = np.random.default_rng(7).random(N) < pi
+    d1, v1, l1 = est.estimate(h[sel], m[sel], pi[sel], m.mean(0))
+    d2, v2, l2 = est.document_estimate(h[sel], m[sel], seg_doc[sel], pi[sel], m.mean(0))
+    assert np.allclose(d1, d2) and np.allclose(v1, v2) and np.isclose(l1, l2)
+    # Multi-segment documents recover truth with zero variance when pi_doc = 1
+    doc = np.arange(N) // 6
+    d_full, v_full, _ = est.document_estimate(h, m, doc, np.ones(N), m.mean(0))
+    assert np.allclose(d_full, truth) and np.allclose(v_full, 0)

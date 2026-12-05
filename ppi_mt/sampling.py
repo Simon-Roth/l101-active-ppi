@@ -26,7 +26,7 @@ import numpy as np
 def probabilities(u: np.ndarray, n: float, tau: float = 0.0) -> np.ndarray:
     """(N,) probabilities by the rule above that sum to n, none above one."""
     u = np.asarray(u, dtype=float)
-    assert (u >= 0).all() and u.sum() > 0 and 0 <= tau <= 1 and 0 < n <= len(u)
+    assert (u >= 0).all() and u.sum() > 0 and ((u > 0).all() or tau > 0) and 0 <= tau <= 1 and 0 < n <= len(u)
     v = (1 - tau) * u / u.mean() + tau
     pi = np.zeros(len(v))
     free = np.ones(len(v), dtype=bool)            # segments not yet capped at one
@@ -37,6 +37,46 @@ def probabilities(u: np.ndarray, n: float, tau: float = 0.0) -> np.ndarray:
             return pi
         pi[over] = 1.0
         free &= ~over
+
+
+def budget_for_cost(u: np.ndarray, cost: np.ndarray, target_cost: float, tau: float = 0.0) -> float:
+    """Expected number of units n whose probabilities `probabilities(u, n, tau)` have expected cost `target_cost`
+    (= sum_i pi_i * cost_i), found by bisection."""
+    cost = np.asarray(cost, dtype=float)
+    assert 0 < target_cost <= cost.sum()
+    lo, hi = 1e-6 * len(cost), float(len(cost))
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if (probabilities(u, mid, tau) * cost).sum() < target_cost:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def document_scores(u: np.ndarray, doc: np.ndarray, cost: np.ndarray = None, mode: str = "sum"):
+    """Aggregate segment sampling scores `u` into document scores (aligned with sorted unique `doc`).
+
+        mode="sum"   sum_{i in d} u_i  (accounts for positive within-document residual correlation)
+        mode="l2"    sqrt(sum_{i in d} u_i^2)  (exact under independent segments within a document)
+
+    With `cost` (per-segment cost), divides each document's score by sqrt(sum_{i in d} cost_i), following
+    cost-optimal allocation (Cochran, 1977, Sec. 5.5). Returns (docs, u_doc, cost_doc).
+    """
+    docs, inv = np.unique(doc, return_inverse=True)
+    D = len(docs)
+    u = np.asarray(u, dtype=float)
+    if mode == "sum":
+        u_doc = np.bincount(inv, weights=u, minlength=D)
+    elif mode == "l2":
+        u_doc = np.sqrt(np.bincount(inv, weights=u ** 2, minlength=D))
+    else:
+        raise ValueError(f"unknown mode {mode!r}")
+    c_seg = np.ones(len(u)) if cost is None else np.asarray(cost, dtype=float)
+    cost_doc = np.bincount(inv, weights=c_seg, minlength=D)
+    if cost is not None:
+        u_doc = u_doc / np.sqrt(cost_doc)
+    return docs, u_doc, cost_doc
 
 
 def summed_variance(u: np.ndarray, R: np.ndarray, n: float, tau: float = 0.0) -> float:

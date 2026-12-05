@@ -49,3 +49,11 @@ def test_another_metric_of_the_bundle():
     names = data.metric_names("en-de")
     assert data.METRIC in names and "chrF-refA" in names and "COMETKiwi-src" in names
     assert not any(name.endswith("-refB") for name in names)            # one reference only
+
+
+def test_cross_year_pairs_load_without_canary():
+    he = data.load("he-en", year="wmt23", metric="COMET-refA")
+    assert he.year == "wmt23" and he.h.shape == (820, 12) and (he.words > 0).all()
+    ja = data.load("ja-zh", year="wmt24", metric="COMET-22-refA")
+    assert ja.year == "wmt24" and ja.h.shape == (559, 14) and "canary" not in set(ja.domain)
+    assert ja.words.mean() > 50                                          # Japanese counted in characters

@@ -2,15 +2,16 @@
 
 Batch active inference asks for a model, trained on historical data, that predicts how large the error of the
 prediction is on each data point (Zrnic and Candès, 2024, Section 4). Here the historical data is a fully
-annotated language pair, the error is the metric error R_i of a segment (`estimator.metric_error`), and the
-model is log-linear in the signals x_i (normal scores, `signals.normal_scores`):
+annotated language pair, the target is the metric error R_i of a segment (`estimator.metric_error`) or its error
+density per unit cost R_i / c_i (Section 6), and the model is log-linear in the signals x_i (normal scores,
+`signals.normal_scores`):
 
     E[R_i | x_i] = exp(beta_0 + beta . x_i),        u_i = sqrt(exp(beta . x_i)).                    (Eq. 4)
 
-The sampling score u_i is the square root because good probabilities are proportional to the square root of
-the expected squared error (`sampling`). beta_0 drops out: only the relative size of the scores matters. The
-model is fitted by Poisson regression, which fits the expected value of R directly and copes with segments whose
-R is nearly zero (McCullagh and Nelder, 1989). There is no penalty and nothing to tune.
+The sampling score u_i is the square root because optimal probabilities are proportional to sqrt(R_i / c_i)
+(`sampling`). beta_0 drops out: only the relative size of the scores matters. The model is fitted by Poisson
+regression, which fits the expected value of R directly and copes with segments whose R is nearly zero
+(McCullagh and Nelder, 1989). There is no penalty and nothing to tune.
 """
 import hashlib
 import json
@@ -78,7 +79,7 @@ def found(u: np.ndarray, R: np.ndarray, share: float = 0.2) -> dict:
 def extremes(u: np.ndarray, k: int = 40, share: float = 0.1, seed: int = 0):
     """(high, low): k segments drawn at random from the `share` of segments with the highest scores, and k from
     the `share` with the lowest. They are the segments that are read in the check of what the predictor picks
-    (paper, Table 12; docs/llm_check.md)."""
+    (paper, Appendix Table 14; docs/human_check.md)."""
     rng = np.random.default_rng(seed)
     order = np.argsort(-u, kind="stable")
     n = int(round(share * len(u)))

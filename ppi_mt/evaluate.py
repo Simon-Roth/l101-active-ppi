@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ppi_mt.data import Campaign
-from ppi_mt.estimator import estimate, metric_error, pairs
+from ppi_mt.estimator import document_estimate, document_metric_error, estimate, metric_error, pairs
 from ppi_mt.sampling import needed, probabilities, saving
 
 
@@ -55,6 +55,72 @@ def simulate(h: np.ndarray, m: np.ndarray, pi: np.ndarray, reps: int = 2000, see
     return {"rmse": float(np.sqrt(sq_err.mean() / reps)), "bias": float(np.sqrt(((err / reps) ** 2).mean())),
             "agree": agree / reps, "coverage": covered / reps,
             "var_ratio": sq_err.mean() / reps / formula if formula > 0 else np.nan, "n": n / reps}
+
+
+def simulate_documents(h: np.ndarray, m: np.ndarray, doc: np.ndarray, pi_doc: np.ndarray,
+                       reps: int = 2000, seed: int = 0, use_metric: bool = True) -> dict:
+    """Replay whole-document sampling `reps` times: document d (in sorted unique `doc` order) is annotated in
+    full with probability `pi_doc[d]`, and differences are estimated by `estimator.document_estimate`."""
+    rng = np.random.default_rng(seed)
+    N, S = h.shape
+    a, b = pairs(S)
+    truth = h.mean(0)[a] - h.mean(0)[b]
+    m_bar = m.mean(0)
+    docs, inv = np.unique(doc, return_inverse=True)
+    D = len(docs)
+    assert len(pi_doc) == D
+    _, R_doc, _ = document_metric_error(h, m if use_metric else None, doc)
+    formula = ((1 / pi_doc - 1) * R_doc).sum() / (N ** 2 * len(a))
+    sq_err, err = np.zeros(len(a)), np.zeros(len(a))
+    covered = agree = n_docs = n_segs = 0.0
+    used = 0
+    for _ in range(reps):
+        sel_d = rng.random(D) < pi_doc
+        if sel_d.sum() < 2:
+            continue
+        sel_seg = sel_d[inv]
+        if sel_seg.sum() < 2:
+            continue
+        diff, var, _ = document_estimate(h[sel_seg], m[sel_seg], doc[sel_seg], pi_doc[inv[sel_seg]], m_bar, use_metric)
+        sq_err += (diff - truth) ** 2
+        err += diff - truth
+        covered += (np.abs(diff - truth) <= 1.96 * np.sqrt(var)).mean()
+        agree += (np.sign(diff) == np.sign(truth)).mean()
+        n_docs += sel_d.sum()
+        n_segs += sel_seg.sum()
+        used += 1
+    return {"rmse": float(np.sqrt(sq_err.mean() / used)), "bias": float(np.sqrt(((err / used) ** 2).mean())),
+            "agree": agree / used, "coverage": covered / used,
+            "var_ratio": sq_err.mean() / used / formula if formula > 0 else np.nan,
+            "n_docs": n_docs / used, "n_segs": n_segs / used}
+
+
+def bootstrap_documents(h: np.ndarray, m: np.ndarray, doc: np.ndarray, rules_doc: dict, b: float,
+                        reps: int = 1000, seed: int = 0, cost_doc: np.ndarray = None, draws: bool = False):
+    """Savings of document-level sampling rules against uniform document PPI++ at budget share `b`, with 95%
+    percentile intervals from resampling whole documents with replacement.
+
+    rules_doc: {name: (u_doc, tau)} aligned with sorted unique `doc`. In each resample, the slope and
+    document-level metric errors R_d are computed afresh on the resampled documents.
+    """
+    docs, inv = np.unique(doc, return_inverse=True)
+    D = len(docs)
+    members = [np.flatnonzero(inv == d) for d in range(D)]
+    rng = np.random.default_rng(seed)
+
+    def eval_docs(doc_ids):
+        idx = np.concatenate([members[d] for d in doc_ids])
+        # Assign fresh unique cluster ids so repeated documents stay distinct units in the resample
+        rep_doc = np.concatenate([np.full(len(members[d]), k) for k, d in enumerate(doc_ids)])
+        _, R_d, _ = document_metric_error(h[idx], m[idx], rep_doc)
+        c = None if cost_doc is None else cost_doc[doc_ids]
+        return [saving(u[doc_ids], R_d, b, tau, c) for u, tau in rules_doc.values()]
+
+    point = eval_docs(np.arange(D))
+    resampled = np.array([eval_docs(rng.integers(D, size=D)) for _ in range(reps)])
+    lo, hi = np.percentile(resampled, [2.5, 97.5], axis=0)
+    table = pd.DataFrame({"saving": point, "lo": lo, "hi": hi}, index=list(rules_doc))
+    return (table, pd.DataFrame(resampled, columns=list(rules_doc))) if draws else table
 
 
 def selection(h: np.ndarray, utility: np.ndarray, b: float) -> dict:

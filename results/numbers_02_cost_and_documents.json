@@ -1,0 +1,22 @@
+{
+ "dev-mean-words": "16.2",
+ "dev-drawn-words": "18.8",
+ "dev-drawn-words-div": "14.9",
+ "dev-drawn-words-den": "16.6",
+ "dev-length-exponent": "0.51",
+ "dev-major-confirmed-b": "52",
+ "dev-major-confirmed-b-lo": "44",
+ "dev-major-confirmed-b-hi": "58",
+ "dev-major-confirmed-c": "42",
+ "dev-major-confirmed-c-lo": "36",
+ "dev-major-confirmed-c-hi": "49",
+ "dev-major-confirmed-none": "37",
+ "dev-own-any-gain": "15.0",
+ "dev-others-any-gain": "1.5",
+ "dev-others-any-gain-lo": "0.1",
+ "dev-others-any-gain-hi": "2.9",
+ "dev-ppsr-mean3": "0.221",
+ "dev-mean3-generic-saving": "14.5",
+ "dev-a-best-saving": "42.0",
+ "dev-mean3-best-saving": "34.7"
+}

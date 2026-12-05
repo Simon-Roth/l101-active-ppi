@@ -101,3 +101,16 @@ def test_decomposition_separates_correction_and_sampling():
     extra = evaluate.decomposition(h, m, np.sqrt(R_human), b, ablations={"uniform": np.ones(N), "same": np.sqrt(R_human)})
     assert abs(extra.loc["sampling only, uniform", "saving"]) < 1e-9
     assert np.isclose(extra.loc["sampling only, same", "segments"], extra.loc["sampling only", "segments"])
+
+
+def test_document_replay_and_bootstrap():
+    h, m = widening(N=800)
+    doc = np.repeat(np.arange(160), 5)
+    _, R_doc, counts = est.document_metric_error(h, m, doc)
+    pi_doc = np.full(160, 0.25)
+    res = evaluate.simulate_documents(h, m, doc, pi_doc, reps=600, seed=4)
+    assert 0.90 < res["coverage"] < 0.98 and 0.85 < res["var_ratio"] < 1.15
+    assert res["bias"] < 0.08 * res["rmse"]
+    rules_doc = {"good": (np.sqrt(R_doc / counts), 0.0), "uni": (np.ones(160), 0.0)}
+    boot = evaluate.bootstrap_documents(h, m, doc, rules_doc, 0.25, reps=40, cost_doc=counts)
+    assert boot.loc["good", "lo"] > 0.05 and abs(boot.loc["uni", "saving"]) < 1e-6

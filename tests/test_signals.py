@@ -14,26 +14,21 @@ def tiny(lp="en-de"):
                     domain=np.array(["news", "news"]), source=source, outputs=outputs)
 
 
-def test_per_translation():
-    t = sg.per_translation(tiny())
-    assert t["kept"][0].tolist() == [0, 1, 0]                           # "house" is left untranslated by system b
-    assert t["rel_length"][0, 2] < 0 and np.allclose(t["rel_length"][1], 0)
-
-
 def test_signals():
     s = sg.signals(tiny())
-    assert list(s.columns) == sg.GENERIC + sg.DETECTORS
+    assert list(s.columns) == sg.GENERIC
     assert s.length.tolist() == [7, 5]
     assert np.isclose(s.spread[1], 0) and np.isclose(s.diversity[1], 0) and s.diversity[0] > 0.1
-    assert s.copied[0] > 0 and s.shortened[0] > 0
 
 
-def test_chinese_sources_are_counted_in_characters():
-    c = tiny("zh-en")
-    c.source = ["红房子有12扇窗户", "她打开了门"]
-    c.outputs[0, 1] = "The red 房子 has windows ."
-    assert c.words.tolist() == [9, 5]
-    assert sg.per_translation(c)["kept"][0].tolist() == [0, 2, 0]
+def test_chinese_and_japanese_sources_are_counted_in_characters():
+    for lp, texts, expected in [
+        ("zh-en", ["红房子有12扇窗户", "她打开了门"], [9, 5]),
+        ("ja-zh", ["赤い家には窓がある", "ドアを開けた"], [9, 6]),
+    ]:
+        c = tiny(lp)
+        c.source = texts
+        assert c.words.tolist() == expected
 
 
 def test_normal_scores():

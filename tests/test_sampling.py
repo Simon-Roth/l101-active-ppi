@@ -44,3 +44,20 @@ def test_needed_annotations_for_a_target_variance():
     n = sampling.needed(np.sqrt(R), R, target)
     assert n < 200 and np.isclose(sampling.saving(np.sqrt(R), R, 0.1), 1 - n / 200)
     assert sampling.needed(np.sqrt(R), R, target / 2) > n               # a smaller variance needs more
+
+
+def test_budget_for_cost_and_document_scores():
+    rng = np.random.default_rng(2)
+    N = 400
+    u = rng.gamma(1.0, 1.0, N) + 0.1
+    cost = rng.uniform(5, 30, N)
+    n = sampling.budget_for_cost(u, cost, 0.25 * cost.sum())
+    assert np.isclose((sampling.probabilities(u, n) * cost).sum(), 0.25 * cost.sum(), rtol=1e-4)
+    # Cost-optimal score sqrt(R / cost) beats sqrt(R) under unequal cost
+    R = rng.gamma(0.5, 1.0, N) * cost
+    assert sampling.saving(np.sqrt(R / cost), R, 0.25, cost=cost) > sampling.saving(np.sqrt(R), R, 0.25, cost=cost)
+    # Document score aggregation
+    doc = np.repeat(np.arange(40), 10)
+    docs, u_sum, c_doc = sampling.document_scores(u, doc, cost=cost, mode="sum")
+    _, u_l2, _ = sampling.document_scores(u, doc, cost=cost, mode="l2")
+    assert len(docs) == 40 and np.allclose(c_doc.sum(), cost.sum()) and (u_sum >= u_l2).all()

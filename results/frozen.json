@@ -5,6 +5,18 @@
     0.5
   ],
   "development_pair": "en-de",
+  "extra_pairs": [
+    [
+      "wmt23",
+      "he-en",
+      "COMET-refA"
+    ],
+    [
+      "wmt24",
+      "ja-zh",
+      "COMET-22-refA"
+    ]
+  ],
   "metric": "COMET-22-refA",
   "replays": 2000,
   "rules": {
@@ -15,27 +27,21 @@
       "signals": [
         "spread"
       ],
+      "target": "R",
       "tau": 0.0
     },
-    "detectors": {
+    "density": {
       "beta": [
-        0.278502,
-        0.359357,
-        0.201658,
-        0.230588,
-        0.267123,
-        -0.032197,
-        0.024081
+        0.186441,
+        0.331086,
+        0.288589
       ],
       "signals": [
-        "length",
         "level",
         "spread",
-        "diversity",
-        "copied",
-        "shortened",
-        "lengthened"
+        "diversity"
       ],
+      "target": "R_over_length",
       "tau": 0.0
     },
     "diversity": {
@@ -45,6 +51,7 @@
       "signals": [
         "diversity"
       ],
+      "target": "R",
       "tau": 0.0
     },
     "generic": {
@@ -60,6 +67,7 @@
         "spread",
         "diversity"
       ],
+      "target": "R",
       "tau": 0.0
     }
   },

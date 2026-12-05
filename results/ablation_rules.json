@@ -1,5 +1,5 @@
 {
-  "MetricAvg and MetricVar": {
+  "metric_only": {
     "beta": [
       0.569438,
       0.232403
@@ -9,7 +9,7 @@
       "spread"
     ]
   },
-  "length and diversity": {
+  "no_metric": {
     "beta": [
       0.553975,
       0.588662

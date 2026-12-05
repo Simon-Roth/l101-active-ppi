@@ -1,0 +1,31 @@
+id,hard_source,major_error,note
+1,1,1,Rugby jargon; B mistranslates Wasps team and passive denied
+2,0,0,Routine website disclaimer; both translations are accurate and natural
+3,0,1,Customer reply; A omits yesterdays and mistranslates with warehouse
+4,1,1,Run-on chat syntax; both mistranslate property and hedge scope
+5,0,0,Short stock phrase; both translations adequately convey the meaning
+6,0,0,Straightforward factual news; both translations accurately convey the meaning
+7,0,0,Plain everyday statement; both translations convey the meaning adequately
+8,1,1,Sports idioms and jargon; B mistranslates showdown as autopsy
+9,0,0,Routine payment notice; both adequately handle duplicated source heading
+10,0,0,Plain shipping statement; both translations convey meaning with minor stiffness
+11,1,1,Dense legal clause; A hallucinates NTLE and omits bundle
+12,0,0,Routine polite closing; both translations are clean and natural
+13,1,1,Elliptical polysemous instruction; A produces complete syntactic gibberish
+14,1,1,Dense political prose; A stays untranslated English and truncates
+15,0,0,Stock support boilerplate; both translations accurately convey the message
+16,0,0,Plain conversational remark; both translations are accurate and natural
+17,1,1,Heavy rugby idioms; both severely mistranslate sin-binned and half-time
+18,0,0,Stock chat farewell; both translations are accurate and idiomatic
+19,1,1,Grooming marketing jargon; A mistranslates razor as barber; B literalizes
+20,1,1,Dense colloquial idioms; both severely distort the Walt clause
+21,0,0,Simple plain statement; both translations accurately convey the meaning
+22,0,1,Plain rhetorical question; B breaks grammar in both clauses
+23,1,1,Dense broadcast news; B mistranslates ground and beam pictures
+24,1,1,Broken elliptical source; A suffers severe grammatical and lexical breakdown
+25,0,0,Short stock request; both translations accurately convey the meaning
+26,1,1,Gaming jargon; B leaves heading untranslated and mistranslates chained
+27,1,1,Elliptical idiomatic exclamation; A mistranslates alert as wary objects
+28,0,0,Short stock utterance; both translations are natural and accurate
+29,0,1,Plain cast list; A mistranslates cast as singular leading role
+30,1,1,Idiomatic sports news; A literalizes juice; B writes applause

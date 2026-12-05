@@ -1,0 +1,31 @@
+id,hard_source,major_error,note
+1,1,1,Dense policy text; both mistranslate student policy; B omits enlistment
+2,0,0,Simple time phrase; both clear despite awkward phrasing in B
+3,1,1,Noisy liquor copy; A says white wine; B reverses subject
+4,1,1,Photo review slang; A says 15 years; B omits ending
+5,0,0,Short routine complaint; both translations accurately convey the source meaning
+6,0,0,Plain review thanks; both translations cleanly convey source meaning
+7,0,0,Stock closing phrase with typo; both convey the intended greeting
+8,1,1,Insurance jargon and idiom; B confuses policyholder and currency
+9,0,0,Plain informational sentence; both translations accurately convey olive oil acidity
+10,0,1,Plain factual news; B distorts GCC countries into one country
+11,1,1,Dense political prose; A omits Xi Jinping and breaks syntax
+12,0,1,Short routine fragment; A hallucinates modal question can I
+13,1,1,Long reply with brand; A mangles name; B drops WeChat
+14,1,1,Tech jargon and idioms; A mistranslates metaverse and breaks ending
+15,0,0,Short delivery complaint; both translations cleanly convey the source meaning
+16,0,0,Straightforward industry trend sentence; both translations are accurate and fluent
+17,1,1,Dense political jargon; A says integrate school; B distorts speeches
+18,0,1,Short plain remark; B mistranslates meaning as civilized public enemy
+19,1,1,Dense policy notice; A garbles defense; B omits final clauses
+20,1,1,Colloquial food review; A makes door eat; B says cooker
+21,1,1,Specialized biochemistry terms; A mistranslates linoleic and linolenic acids badly
+22,0,0,Simple conversational reply; both translations convey the meaning cleanly
+23,1,1,Colloquial review; B has severely broken grammar and mistranslations
+24,1,1,Publisher name and idiom; A hallucinates translated forest and moose
+25,0,0,Simple everyday statement; A drops conjunction with minor phrasing awkwardness
+26,1,1,Cosmetics spec list; A fabricates cause; B flips negative polarity
+27,1,1,Cultural pun and slang; both fail on role and idiom
+28,0,0,Straightforward factual news sentence; both translations are accurate and clear
+29,0,0,Short routine prompt; both translations accurately convey the source meaning
+30,1,1,Insurance slang metaphor; both translate naked literally; A breaks syntax
