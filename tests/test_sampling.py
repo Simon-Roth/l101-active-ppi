@@ -58,6 +58,9 @@ def test_budget_for_cost_and_document_scores():
     assert sampling.saving(np.sqrt(R / cost), R, 0.25, cost=cost) > sampling.saving(np.sqrt(R), R, 0.25, cost=cost)
     # Document score aggregation
     doc = np.repeat(np.arange(40), 10)
-    docs, u_sum, c_doc = sampling.document_scores(u, doc, cost=cost, mode="sum")
-    _, u_l2, _ = sampling.document_scores(u, doc, cost=cost, mode="l2")
-    assert len(docs) == 40 and np.allclose(c_doc.sum(), cost.sum()) and (u_sum >= u_l2).all()
+    docs, u_doc, c_doc = sampling.document_scores(u, doc, cost=cost)
+    assert len(docs) == 40 and np.allclose(c_doc.sum(), cost.sum())
+    d = 3                                                              # u_d = sqrt(sum_{i in d} u_i^2 / c_d)
+    assert np.isclose(u_doc[d], np.sqrt((u[doc == d] ** 2).sum() / cost[doc == d].sum()))
+    _, u_seg, n_doc = sampling.document_scores(u, doc)                 # without cost, c_d = number of segments
+    assert np.allclose(n_doc, 10) and np.isclose(u_seg[d], np.sqrt((u[doc == d] ** 2).sum() / 10))

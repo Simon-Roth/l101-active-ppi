@@ -11,8 +11,8 @@ The bundle stores plain text files; this module reads them directly and needs no
 
 WMT22 is the main campaign: English-German is the development pair on which everything is explored, chosen and
 fitted; Chinese-English and English-Russian are its held-out pairs, whose human scores and error annotations are
-returned only if the environment variable PPI_MT_UNSEAL is "1" (set only by notebook 04, after the predictors are
-frozen in results/frozen.json). Two pairs from later campaigns, WMT23 Hebrew-English and WMT24 Japanese-Chinese
+returned only if the environment variable PPI_MT_UNSEAL is "1" (set by notebook 04, after the predictors are
+frozen in results/frozen.json, and by notebook 05 for the blind check). Two pairs from later campaigns, WMT23 Hebrew-English and WMT24 Japanese-Chinese
 (`EXTRA`), serve as a cross-year check of the frozen predictors. Three pairs in the bundle also hold two repeat
 MQM annotations by other raters (`REPEATS`: WMT22 en-de, WMT23 en-de and WMT23 zh-en).
 """
@@ -58,7 +58,7 @@ ERROR_TYPE = {
 
 
 def unsealed() -> bool:
-    """True if the human labels of the test pairs may be read (only notebook 04 sets PPI_MT_UNSEAL=1)."""
+    """True if the human labels of the test pairs may be read (notebooks 04 and 05 set PPI_MT_UNSEAL=1)."""
     return os.environ.get("PPI_MT_UNSEAL") == "1"
 
 
@@ -147,7 +147,7 @@ def load(lp: str, year: str = YEAR, metric: str = None) -> Campaign:
 def _ratings(c: Campaign, round_: int) -> dict:
     """{system: [the rating of each segment of the test set, as JSON text or "None"]} of one annotation round."""
     if c.year == YEAR and c.lp in TEST and not unsealed():
-        raise PermissionError(f"{c.lp} is a test pair: its annotations are read only by the final run (notebook 04)")
+        raise PermissionError(f"{c.lp} is a test pair: its annotations are read only by the final run (notebooks 04 and 05)")
     ratings = {}
     file = f"{c.lp}.mqm.merged.seg.rating" if round_ == 1 else f"{c.lp}.round{round_}.mqm.merged.seg.rating"
     for line in _lines(DATA / c.year / "human-scores" / file):

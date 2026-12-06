@@ -54,28 +54,22 @@ def budget_for_cost(u: np.ndarray, cost: np.ndarray, target_cost: float, tau: fl
     return hi
 
 
-def document_scores(u: np.ndarray, doc: np.ndarray, cost: np.ndarray = None, mode: str = "sum"):
-    """Aggregate segment sampling scores `u` into document scores (aligned with sorted unique `doc`).
+def document_scores(u: np.ndarray, doc: np.ndarray, cost: np.ndarray = None):
+    """Aggregate segment sampling scores `u` into document scores (aligned with sorted unique `doc`):
 
-        mode="sum"   sum_{i in d} u_i  (accounts for positive within-document residual correlation)
-        mode="l2"    sqrt(sum_{i in d} u_i^2)  (exact under independent segments within a document)
+        u_d = sqrt( sum_{i in d} u_i^2 / c_d ),   c_d = sum_{i in d} cost_i                (paper, Section 3)
 
-    With `cost` (per-segment cost), divides each document's score by sqrt(sum_{i in d} cost_i), following
-    cost-optimal allocation (Cochran, 1977, Sec. 5.5). Returns (docs, u_doc, cost_doc).
+    u_i^2 is the rule's guess of R_i (up to a constant), so sum_{i in d} u_i^2 is its guess of the document's metric
+    error R_d when the residuals of a document's segments are independent. Dividing by sqrt(c_d) follows
+    cost-optimal allocation (Cochran, 1977, Sec. 5.5). Without `cost`, each segment costs one, so c_d is the number
+    of segments. Returns (docs, u_doc, cost_doc).
     """
     docs, inv = np.unique(doc, return_inverse=True)
     D = len(docs)
     u = np.asarray(u, dtype=float)
-    if mode == "sum":
-        u_doc = np.bincount(inv, weights=u, minlength=D)
-    elif mode == "l2":
-        u_doc = np.sqrt(np.bincount(inv, weights=u ** 2, minlength=D))
-    else:
-        raise ValueError(f"unknown mode {mode!r}")
     c_seg = np.ones(len(u)) if cost is None else np.asarray(cost, dtype=float)
     cost_doc = np.bincount(inv, weights=c_seg, minlength=D)
-    if cost is not None:
-        u_doc = u_doc / np.sqrt(cost_doc)
+    u_doc = np.sqrt(np.bincount(inv, weights=u ** 2, minlength=D) / cost_doc)
     return docs, u_doc, cost_doc
 
 

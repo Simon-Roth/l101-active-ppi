@@ -15,7 +15,8 @@ whole-document annotation, introduces a length-free error-density predictor, and
 across WMT22 and WMT23 to examine how rater disagreement limits further savings.
 
 Everything was explored, chosen and fitted on WMT22 English→German. The human scores of WMT22 Chinese→English and
-English→Russian are read by one notebook only (`04_test`), with the predictors frozen in `results/frozen.json`:
+English→Russian are read only by `04_test` and by `05_human_check` (for the blind check), with the predictors frozen in
+`results/frozen.json`:
 
     sha256  60bfc421caac2d3f58275a88c685cfeb9c6d5afe377202a984761e021ab2d1cc
 
@@ -82,7 +83,7 @@ written by the notebooks.
 | Numbers in the text | all five, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
 
 For the blind human check (Table 14), notebook 05 verifies the blind worksheets (`results/human_check_zh_en_blind.csv`
-and `results/human_check_en_ru_blind.csv`) and evaluates the native readers' judgements (`results/human_check_zh_en.csv`
+and `results/human_check_en_ru_blind.csv`) and evaluates the native speakers' judgements (`results/human_check_zh_en.csv`
 and `results/human_check_en_ru.csv`), following [`docs/human_check.md`](docs/human_check.md).
 
 ## Layout
@@ -103,6 +104,6 @@ notebooks/       01 select or sample · 02 cost and documents (dev) · 03 predic
                  04 held-out, cross-year, cost, document and repeat evaluation · 05 blind human check
 results/         cached signals, frozen predictors, blind-check CSVs, numbers and tables behind the paper
 paper/           paper.tex, paper.pdf, custom.bib; numbers.tex, tables/ and figures/ written by the notebooks
-docs/            human_check.md, citations.md, style_sheet.md, LOG.md
+docs/            human_check.md (protocol of the blind check)
 scripts/         download_data.sh, wordcount.py
 ```

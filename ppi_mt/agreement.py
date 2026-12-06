@@ -2,7 +2,7 @@
 
     blind_sample          draw k segments from the highest and k from the lowest tenth of sampling scores, pair
                           each source with two shuffled translations (no scores, no tenths, no system names)
-    evaluate_human_check  compare the blind reader's labels between the two tenths (exact Fisher test,
+    evaluate_human_check  compare the native speaker's labels between the two tenths (exact Fisher test,
                           equal-length Mantel-Haenszel test, and agreement with MQM major errors)
     agreement             percent agreement and Scott's pi between two binary label vectors, with bootstrap CIs
     bins                  length bin of each segment
@@ -80,7 +80,7 @@ def at_equal_length(y, group, length, width: int, n_perm: int = 20_000, seed: in
 
 
 def blind_sample(c: Campaign, u: np.ndarray, k: int = 15, share: float = 0.1, seed: int = 0):
-    """Build a blind evaluation worksheet for a native reader of `c.lp`: `k` segments drawn at random from the
+    """Build a blind evaluation worksheet for a native speaker of `c.lp`: `k` segments drawn at random from the
     top `share` of `u` and `k` from the bottom `share`, shuffled with `seed`.
 
     Each row shows the source segment and two MT outputs chosen label-free (the highest- and lowest-COMET-22
@@ -119,7 +119,7 @@ def blind_sample(c: Campaign, u: np.ndarray, k: int = 15, share: float = 0.1, se
 
 def evaluate_human_check(key_df: pd.DataFrame, labels_df: pd.DataFrame, label_cols=("hard_source", "major_error"),
                          width: int = 5, mqm_major: np.ndarray = None, seed: int = 0) -> pd.DataFrame:
-    """Compare blind reader labels between the highest and lowest tenths of sampling scores.
+    """Compare the native speaker's blind labels between the highest and lowest tenths of sampling scores.
 
     For each binary column in `label_cols`, computes rate in the highest and lowest tenths, their difference,
     two-sided Fisher exact p-value, Mantel-Haenszel equal-length within-bin difference and exact p-value, and
