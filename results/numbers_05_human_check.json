@@ -20,5 +20,13 @@
  "hcheck-en-ru-err-p": "$<0.001$",
  "hcheck-en-ru-err-peq": "0.017",
  "hcheck-en-ru-mqm-agr": "87",
- "hcheck-en-ru-mqm-pi": "0.73"
+ "hcheck-en-ru-mqm-pi": "0.73",
+ "hcheck-en-el-hard-hi": "93",
+ "hcheck-en-el-hard-lo": "7",
+ "hcheck-en-el-hard-p": "$<0.001$",
+ "hcheck-en-el-hard-peq": "0.004",
+ "hcheck-en-el-err-hi": "87",
+ "hcheck-en-el-err-lo": "7",
+ "hcheck-en-el-err-p": "$<0.001$",
+ "hcheck-en-el-err-peq": "0.007"
 }

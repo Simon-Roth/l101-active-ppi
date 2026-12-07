@@ -57,3 +57,28 @@ def test_cross_year_pairs_load_without_canary():
     ja = data.load("ja-zh", year="wmt24", metric="COMET-22-refA")
     assert ja.year == "wmt24" and ja.h.shape == (559, 14) and "canary" not in set(ja.domain)
     assert ja.words.mean() > 50                                          # Japanese counted in characters
+
+
+@pytest.mark.skipif(not data.WMT24PP.exists(), reason="run ./scripts/download_wmt24pp.sh first")
+def test_wmt24pp_english_greek_lines_kept():
+    raw = data.wmt24pp_raw()
+    assert len(raw["source"]) == len(raw["reference"]) == len(raw["doc"]) == 998
+    assert all(len(v) == 998 for v in raw["outputs"].values()) and len(raw["outputs"]) == 8
+    keep = data.wmt24pp_keep(raw)
+    assert len(keep) == 606 and 0 not in keep                           # line 0 is the canary
+    assert max(len(raw["source"][i].split()) for i in keep) <= data.MAX_WORDS
+
+
+def test_output_checks():
+    assert data.output_ok("A cat sat on the mat.", "Μια γάτα κάθισε στο χαλί.")
+    assert not data.output_ok("A cat sat on the mat.", "A cat sat on the mat.")         # a copy
+    assert not data.output_ok("A cat sat on the mat.", "一只猫坐在垫子上。")             # not Greek
+    assert not data.output_ok("A cat sat on the mat.", "")                              # empty
+    assert not data.output_ok("A cat sat on the mat.", "Μια γάτα. " * 20)               # far too long
+    assert not data.output_ok("A cat sat on the mat 🐈", "Μια γάτα κάθισε στο χαλί <binary data, 1 bytes>")
+    assert data.output_ok("Down again http://example.com/a/very/long/link/to/a/news/story/about/it", "Έπεσε πάλι.")
+    c = data.Campaign(lp="en-el", systems=["x", "y"], seg=np.arange(1), h=None, m=np.zeros((1, 2)), doc=np.array(["d"]),
+                      domain=np.array(["social"]), source=["A cat sat on the mat."],
+                      outputs=np.array([["Μια γάτα κάθισε στο χαλί.", "A cat sat on the mat."]], dtype=object))
+    assert data.outputs_ok(c).tolist() == [[True, False]]
+    assert data.content_words("@user #tag http://x.y hello there friend") == ["hello", "there", "friend"]

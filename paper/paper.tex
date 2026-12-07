@@ -4,8 +4,10 @@
 \usepackage[preprint]{acl}
 \usepackage{times}
 \usepackage{latexsym}
-\usepackage[T1]{fontenc}
+\usepackage[LGR,T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage{alphabeta}
+\DeclareFontFamilySubstitution{LGR}{ptm}{cmr}   % Times has no Greek: Greek in Computer Modern, with bold
 \usepackage{microtype}
 \IfFileExists{inconsolata.sty}{\usepackage{inconsolata}}{}
 \usepackage{graphicx}
@@ -28,6 +30,7 @@
 \newcommand{\EnRu}{en$\rightarrow$ru}
 \newcommand{\HeEn}{he$\rightarrow$en}
 \newcommand{\JaZh}{ja$\rightarrow$zh}
+\newcommand{\EnEl}{en$\rightarrow$el}
 
 \title{Active Prediction-Powered Human Evaluation for Machine Translation}
 
@@ -425,7 +428,7 @@ uses. Adding MetricAvg and MetricVar to the sampling scores saves a further \val
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \input{tables/tab_pick_examples}
-\caption{What the generic predictor picks on WMT22 \EnDe: eight short segments chosen by hand from the tenths with the highest
+\caption{What the generic predictor picks on WMT22 \EnDe: eight short segments from the tenths with the highest
 and lowest sampling scores. $\pi_i$: sampling probability at the 25\% budget as a multiple of the uniform one. Major: number
 of systems, of \val{en-de-systems}, with a major error. The fourth and last examples go against the scores.}\label{tab:pick-examples}
 \end{table*}
@@ -447,9 +450,16 @@ segments with a major error in either shown translation (\val{hcheck-zh-en-err-h
 \val{hcheck-en-ru-err-hi} against \val{hcheck-en-ru-err-lo}\%, $p$ \val{hcheck-zh-en-err-p} and \val{hcheck-en-ru-err-p}). Their major-error
 judgements agree with MQM on \val{hcheck-zh-en-mqm-agr}\% (chance-corrected agreement, Scott's
 $\pi = \val{hcheck-zh-en-mqm-pi}$; \citealp{scott1955reliability}) and \val{hcheck-en-ru-mqm-agr}\%
-($\pi = \val{hcheck-en-ru-mqm-pi}$) of segments. Because
+($\pi = \val{hcheck-en-ru-mqm-pi}$) of segments.
+We repeated the check on English$\rightarrow$Greek (\EnEl) from WMT24++ \citep{deutsch-etal-2025-wmt24}, whose
+translations have no MQM ratings but references by professional translators. We ran the trained COMET-22 model against
+them and applied the predictor fitted on \EnDe{} unchanged. We kept segments of at most 40 words, close in length to
+\EnRu. A native speaker of Greek judged the major errors and we judged source difficulty, both blind. Again, the highest
+tenth holds more difficult sources (\val{hcheck-en-el-hard-hi} against \val{hcheck-en-el-hard-lo}\%, $p$
+\val{hcheck-en-el-hard-p}) and more segments with a major error (\val{hcheck-en-el-err-hi} against
+\val{hcheck-en-el-err-lo}\%, $p$ \val{hcheck-en-el-err-p}, examples in Appendix, Table~\ref{tab:examples-el}). Because
 difficulty estimates tend to follow segment length \citep{proietti-etal-2025-estimating}, we also test within narrow length
-bins (exact Mantel--Haenszel test). At equal length, both difficult-source gaps and the \EnRu{} major-error gap stay below
+bins (exact Mantel--Haenszel test). At equal length, all difficult-source gaps and the \EnRu{} and \EnEl{} major-error gaps stay below
 $p = 0.03$ ($p = \val{hcheck-zh-en-err-peq}$ for \ZhEn{} major errors). 
 These results thus agree that the predictor picks segments that are hard to translate,
 and that segment length alone does not explain this.
@@ -628,10 +638,11 @@ Saving & computed by 60-step bisection on Eq.~\ref{eq:variance} at the 25\% budg
 Predictors & \texttt{PoissonRegressor} of scikit-learn (no regularisation) fitted on \EnDe{} normal scores (ties share mean rank): generic fits $R_i / \bar R$ on all four signals; cost-divided sets $u_i / \sqrt{\mathrm{length}_i}$ from generic; density fits $(R_i/\mathrm{length}_i) / \overline{(R/\mathrm{length})}$ on the three length-free signals \\
 Cross-fitting on \EnDe & five folds keeping each document in one fold (\texttt{GroupKFold}) \\
 Uniform share $\tau$ & $\pi_i \propto (1 - \tau)\, u_i / \bar u + \tau$ \citep{pmlr-v235-zrnic24a}, chosen on \EnDe{} from $0, 0.1, \dots, 1$; 0 for every predictor \\
-Metric per test set & \texttt{COMET-22-refA} on WMT22 and WMT24 \JaZh; \texttt{COMET-refA} (COMET-22 in the WMT23 bundle) on WMT23 \HeEn{} and, for Table~\ref{tab:raters}, on WMT23 \EnDe{} and \ZhEn \\
+Metric per test set & \texttt{COMET-22-refA} on WMT22 and WMT24 \JaZh; \texttt{COMET-refA} (COMET-22 in the WMT23 bundle) on WMT23 \HeEn{} and, for Table~\ref{tab:raters}, on WMT23 \EnDe{} and \ZhEn; COMET-22 (\texttt{wmt22-comet-da}) computed by us against the post-edited reference on WMT24++ \EnEl{} (blind check only) \\
+WMT24++ \EnEl & segments not flagged as bad sources, of at most 40 words and at least three content words (606 of 998); shown outputs: highest and lowest COMET-22 among outputs that are not empty, not a copy of the source, mostly in Greek script and of plausible length (\texttt{data.output\_ok}) \\
 Time model & \citet{zouhar-etal-2025-select} (\texttt{subset2evaluate}): $33.7 + 0.15 \times \mathrm{length}_i$, with source words for English/Hebrew and characters for Chinese/Japanese \\
-Software & Python 3.13, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, scikit-learn 1.9.1, sacrebleu 2.6.0 (chrF defaults) \\
-Compute & CPU only; no neural model is trained or run (metric scores are read from the bundle) \\
+Software & Python 3.13, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, scikit-learn 1.9.1, sacrebleu 2.6.0 (chrF defaults), unbabel-comet 2.2.7 (WMT24++ \EnEl{} only) \\
+Compute & CPU only; no neural model is trained, and metric scores are read from the bundle except COMET-22 on WMT24++ \EnEl, run once (\texttt{scripts/comet22\_wmt24pp.py}) \\
 \bottomrule
 \end{tabular}
 \caption{Parameter settings and implementation details.}\label{tab:settings}
@@ -681,12 +692,22 @@ domain shares of segments and summed $R_i$.}\label{tab:picks}
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \input{tables/tab_human_check}
-\caption{Blind check by native speakers on WMT22 \ZhEn{} and \EnRu{} (\val{hcheck-per-pair} shuffled segments per pair:
+\caption{Blind check by native speakers on WMT22 \ZhEn{} and \EnRu{} and on WMT24++ \EnEl{} (\val{hcheck-per-pair} shuffled segments per pair:
 \val{hcheck-per-group} from the highest tenth and \val{hcheck-per-group} from the lowest tenth of generic sampling scores,
 each shown with two anonymised system outputs; protocol in \texttt{docs/human\_check.md}). Difficult source: idioms, specialised terms or missing context. Diff.: highest minus lowest tenth (points). $p$: two-sided Fisher exact test.
 Eq.-len.\ $p$: exact Mantel--Haenszel test stratified in bins of 5 words (English) or 15 characters (Chinese). MQM agr.\ and
 $\pi$: observed agreement and Scott's $\pi$ \citep{scott1955reliability} against whether MQM marked a major error in either
-shown translation.}\label{tab:human-check}
+shown translation, not available for \EnEl, which has no MQM ratings.}\label{tab:human-check}
+\end{table*}
+
+\begin{table*}[ht]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_examples_en_el}
+\caption{What the generic predictor picks on WMT24++ \EnEl: eight short segments of the blind check, each with one of
+its two shown translations, major errors in bold. $\pi_i$ as in Table~\ref{tab:pick-examples}. Major: the blind
+judgement (1 or 0) of a major error in either shown translation. The last example of the lowest tenth goes against
+the scores.}\label{tab:examples-el}
 \end{table*}
 
 \begin{table*}[ht]

@@ -31,7 +31,7 @@ TEST = ("zh-en", "en-ru")
 PAIRS = (DEV,) + TEST
 EXTRA = (("wmt23", "he-en", "COMET-refA"), ("wmt24", "ja-zh", "COMET-22-refA"))
 REPEATS = (("wmt22", "en-de", "COMET-22-refA"), ("wmt23", "en-de", "COMET-refA"), ("wmt23", "zh-en", "COMET-refA"))
-NAMES = {"en-de": "en→de", "zh-en": "zh→en", "en-ru": "en→ru", "he-en": "he→en", "ja-zh": "ja→zh"}
+NAMES = {"en-de": "en→de", "zh-en": "zh→en", "en-ru": "en→ru", "he-en": "he→en", "ja-zh": "ja→zh", "en-el": "en→el"}
 TEX = {lp: name.replace("→", r"$\rightarrow$") for lp, name in NAMES.items()}       # the same for LaTeX tables
 
 # The metric that the estimator corrects: COMET-22, scored against the standard reference.
@@ -141,6 +141,93 @@ def load(lp: str, year: str = YEAR, metric: str = None) -> Campaign:
         source=[source[i] for i in seg],
         outputs=np.array([[outputs[s][i] for s in systems] for i in seg], dtype=object),
         year=year,
+    )
+
+
+WMT24PP = DATA.parent / "wmt24pp"                 # scripts/download_wmt24pp.sh
+WMT24PP_SYSTEMS = ("Aya23", "CommandR-plus", "DeepL", "Gemini-1.5-Flash", "Gemini-1.5-Pro", "Google", "Microsoft",
+                   "Yandex")                        # refA and posteditA in system-outputs/ are references
+WMT24PP_REF = "posteditA"                           # the bundle's standard reference for WMT24++
+MAX_WORDS, MIN_CONTENT_WORDS = 40, 3                # sentence-like segments only (docs/human_check.md)
+
+
+def _jsonl(path, key: str) -> list:
+    return [json.loads(line)[key] for line in _lines(path)]
+
+
+def content_words(text: str) -> list:
+    """Words with a letter that are not @handles, #hashtags or links."""
+    return [t for t in text.split() if any(ch.isalpha() for ch in t) and not t.startswith(("@", "#", "http", "www."))]
+
+
+def _plain(text: str) -> str:
+    """`text` without @handles, #hashtags and links."""
+    return " ".join(t for t in text.split() if not t.startswith(("@", "#", "http", "www.")))
+
+
+def greek_share(text: str) -> float:
+    """Share of the letters of `text` (handles, hashtags and links left out) that are Greek."""
+    letters = [ch for ch in _plain(text) if ch.isalpha()]
+    return sum("\u0370" <= ch <= "\u03ff" or "\u1f00" <= ch <= "\u1fff" for ch in letters) / max(1, len(letters))
+
+
+def output_ok(source: str, output: str) -> bool:
+    """False for an output that cannot be judged as a Greek translation of `source`: empty, a copy of the source,
+    mostly not Greek, holding a "<binary data, N bytes>" placeholder (an emoji lost when the outputs were stored),
+    or, handles, hashtags and links left out, under half or over 2.5 times the source's length in characters."""
+    ratio = len(_plain(output)) / max(1, len(_plain(source)))
+    return bool(output.strip()) and output.strip() != source.strip() and greek_share(output) >= 0.5 \
+        and "<binary data" not in output and 0.5 <= ratio <= 2.5
+
+
+def outputs_ok(c: Campaign) -> np.ndarray:
+    """(N, S) `output_ok` of every output of `c`: which outputs may be shown in the blind check (notebook 05)."""
+    return np.array([[output_ok(c.source[i], c.outputs[i, s]) for s in range(len(c.systems))]
+                     for i in range(len(c.source))])
+
+
+def wmt24pp_raw(lp: str = "en-el_GR") -> dict:
+    """Every line of WMT24++ `lp` in the bundle: source, reference, domain, document, bad-source flag, outputs."""
+    folder = WMT24PP
+    if not folder.exists():
+        raise FileNotFoundError(f"{folder} not found: run ./scripts/download_wmt24pp.sh first.")
+    domain, doc = zip(*(line.split("\t")[:2] for line in _lines(folder / "documents" / f"{lp}.docs")))
+    return {
+        "source": _jsonl(folder / "sources" / f"{lp}.jsonl", "source"),
+        "reference": _jsonl(folder / "references" / f"{lp}.{WMT24PP_REF}.jsonl", "target"),
+        "domain": list(domain), "doc": list(doc),
+        "bad": _jsonl(folder / "metadata" / lp / "src.jsonl", "is_bad_source"),
+        "outputs": {s: _jsonl(folder / "system-outputs" / lp / f"{s}.jsonl", "hypothesis") for s in WMT24PP_SYSTEMS},
+    }
+
+
+def wmt24pp_keep(raw: dict) -> np.ndarray:
+    """Lines kept: not the canary, not flagged as a bad source, at most MAX_WORDS words and at least
+    MIN_CONTENT_WORDS content words."""
+    return np.array([i for i, s in enumerate(raw["source"])
+                     if raw["domain"][i] != "canary" and not raw["bad"][i]
+                     and len(s.split()) <= MAX_WORDS and len(content_words(s)) >= MIN_CONTENT_WORDS])
+
+
+def load_wmt24pp(lp: str = "en-el_GR", scores_csv=None) -> Campaign:
+    """English-Greek of WMT24++ (Deutsch et al., 2025) for the blind check of notebook 05: the kept lines
+    (`wmt24pp_keep`), the eight MT systems, and COMET-22 against posteditA as computed by
+    scripts/comet22_wmt24pp.py (the bundle stores no COMET-22). No human scores: `h` is None."""
+    from ppi_mt import RESULTS
+    raw = wmt24pp_raw(lp)
+    seg = wmt24pp_keep(raw)
+    systems = list(WMT24PP_SYSTEMS)
+    path = RESULTS / "comet22_wmt24pp_en-el.csv" if scores_csv is None else scores_csv
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found: run scripts/comet22_wmt24pp.py first.")
+    table = pd.read_csv(path).pivot(index="line", columns="system", values="COMET-22")
+    assert list(table.index) == list(seg) and set(table.columns) == set(systems), "scores do not match the kept lines"
+    return Campaign(
+        lp="en-el", systems=systems, seg=seg, h=None, m=table[systems].to_numpy(dtype=float),
+        doc=np.array(raw["doc"])[seg], domain=np.array(raw["domain"])[seg],
+        source=[raw["source"][i] for i in seg],
+        outputs=np.array([[raw["outputs"][s][i] for s in systems] for i in seg], dtype=object),
+        year="wmt24pp",
     )
 
 

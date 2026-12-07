@@ -51,3 +51,25 @@ def test_blind_sample_and_evaluate_human_check():
     assert ev.loc["hard_source", "rate_high"] == 1.0 and ev.loc["hard_source", "rate_low"] == 0.0
     assert ev.loc["hard_source", "p_fisher"] < 0.01 and ev.loc["major_error", "mqm_agreement"] == 1.0
     assert np.isclose(ev.loc["major_error", "mqm_pi"], 1.0)
+
+
+def test_blind_sample_shows_only_allowed_outputs():
+    N, S = 40, 4
+    rng = np.random.default_rng(1)
+    m = rng.normal(0.7, 0.1, (N, S))
+    m[:, 0] = 0.99                                       # system 0 scores highest everywhere ...
+    out = np.array([[f"t_{i}_{s}" for s in range(S)] for i in range(N)], dtype=object)
+    c = Campaign(lp="en-el", systems=["s0", "s1", "s2", "s3"], seg=np.arange(N), h=None, m=m,
+                 doc=np.arange(N), domain=np.array(["x"] * N), source=["a b c"] * N, outputs=out)
+    u = np.arange(1, N + 1, dtype=float)
+    ok = np.ones((N, S), dtype=bool)
+    ok[:, 0] = False                                     # ... but may never be shown
+    blind, key = agreement.blind_sample(c, u, k=4, share=0.2, seed=0, shown_ok=ok)
+    assert "s0" not in set(key.sys_a) | set(key.sys_b)
+    for r in key.itertuples():                           # the shown pair: highest and lowest among s1..s3
+        allowed = m[r.segment, 1:]
+        shown = {r.sys_a, r.sys_b}
+        assert shown == {f"s{1 + int(np.argmax(allowed))}", f"s{1 + int(np.argmin(allowed))}"}
+    # without shown_ok the result is the unfiltered choice, unchanged
+    _, key_all = agreement.blind_sample(c, u, k=4, share=0.2, seed=0)
+    assert all("s0" in {r.sys_a, r.sys_b} for r in key_all.itertuples())

@@ -1,31 +1,31 @@
 id,hard_source,major_error,note
-1,1,1,Rugby jargon; B mistranslates Wasps team and passive denied
-2,0,0,Routine website disclaimer; both translations are accurate and natural
-3,0,1,Customer reply; A omits yesterdays and mistranslates with warehouse
-4,1,1,Run-on chat syntax; both mistranslate property and hedge scope
-5,0,0,Short stock phrase; both translations adequately convey the meaning
-6,0,0,Straightforward factual news; both translations accurately convey the meaning
-7,0,0,Plain everyday statement; both translations convey the meaning adequately
-8,1,1,Sports idioms and jargon; B mistranslates showdown as autopsy
-9,0,0,Routine payment notice; both adequately handle duplicated source heading
-10,0,0,Plain shipping statement; both translations convey meaning with minor stiffness
-11,1,1,Dense legal clause; A hallucinates NTLE and omits bundle
-12,0,0,Routine polite closing; both translations are clean and natural
-13,1,1,Elliptical polysemous instruction; A produces complete syntactic gibberish
-14,1,1,Dense political prose; A stays untranslated English and truncates
-15,0,0,Stock support boilerplate; both translations accurately convey the message
-16,0,0,Plain conversational remark; both translations are accurate and natural
-17,1,1,Heavy rugby idioms; both severely mistranslate sin-binned and half-time
-18,0,0,Stock chat farewell; both translations are accurate and idiomatic
-19,1,1,Grooming marketing jargon; A mistranslates razor as barber; B literalizes
-20,1,1,Dense colloquial idioms; both severely distort the Walt clause
-21,0,0,Simple plain statement; both translations accurately convey the meaning
-22,0,1,Plain rhetorical question; B breaks grammar in both clauses
-23,1,1,Dense broadcast news; B mistranslates ground and beam pictures
-24,1,1,Broken elliptical source; A suffers severe grammatical and lexical breakdown
-25,0,0,Short stock request; both translations accurately convey the meaning
-26,1,1,Gaming jargon; B leaves heading untranslated and mistranslates chained
-27,1,1,Elliptical idiomatic exclamation; A mistranslates alert as wary objects
-28,0,0,Short stock utterance; both translations are natural and accurate
-29,0,1,Plain cast list; A mistranslates cast as singular leading role
-30,1,1,Idiomatic sports news; A literalizes juice; B writes applause
+1,1,1,B: the team name 'Wasps' translated as a word and the passive 'denied' turned active (hard: rugby jargon)
+2,0,0,
+3,0,1,A: 'yesterday's' left out and 'with warehouse' mistranslated
+4,1,1,A and B: 'property' mistranslated and 'I am afraid' attached to the wrong clause (hard: run-on chat syntax)
+5,0,0,
+6,0,0,
+7,0,0,
+8,1,1,B: 'showdown' translated as 'autopsy' (hard: sports idioms and jargon)
+9,0,0,Both adequate with the repeated 'Payment' in the source
+10,0,0,Both adequate; both a little stiff
+11,1,1,A: 'NTLE' made up instead of 'Norton' and the bundle left out (hard: dense legal clause)
+12,0,0,
+13,1,1,A: complete gibberish (hard: elliptical instruction with words of several meanings)
+14,1,1,A: left in English and cut short (hard: dense political prose)
+15,0,0,
+16,0,0,
+17,1,1,A and B: 'sin-binned' and 'half-time' badly mistranslated (hard: rugby idioms)
+18,0,0,
+19,1,1,A: 'razor' translated as 'barber'; B: translated literally (hard: marketing jargon for shaving)
+20,1,1,A and B: the clause about Walt badly distorted (hard: dense colloquial idioms)
+21,0,0,
+22,0,1,B: grammar broken in both clauses
+23,1,1,B: 'ground' and 'beam pictures' mistranslated (hard: dense broadcast news)
+24,1,1,"A: grammar and word choice break down (hard: broken, elliptical source)"
+25,0,0,
+26,1,1,B: the heading left in English and 'chained' mistranslated (hard: gaming jargon)
+27,1,1,A: 'alert' translated as if the hat and parasol were wary (hard: elliptical idiomatic exclamation)
+28,0,0,
+29,0,1,A: 'cast' translated as 'leading role'
+30,1,1,A: 'juiced up' translated literally; B: 'fireworks' turned into applause (hard: idiomatic sports news)

@@ -31,12 +31,14 @@ source .venv/bin/activate
 pip install -r requirements.txt      # also installs this repository's package, ppi_mt
 ```
 
-No GPU and no API are needed, and no neural model is run: the metric scores come with the data.
+No GPU and no API are needed. No neural model is run except COMET-22 on WMT24++ en→el, whose scores are stored in
+`results/comet22_wmt24pp_en-el.csv` (to recompute: `scripts/comet22_wmt24pp.py`, which needs `unbabel-comet`).
 
 ## Data
 
 ```bash
 ./scripts/download_data.sh           # mt-metrics-eval-v2 into data/ (0.3 GB to download, 3.4 GB on disk)
+./scripts/download_wmt24pp.sh        # WMT24++ en→el into data/wmt24pp, for notebook 05 (pinned by sha256)
 ```
 
 Read from the bundle (`ppi_mt/data.py`): WMT22 MQM (`en-de`, `zh-en`, `en-ru`), cross-year WMT23 `he-en` and
@@ -46,7 +48,7 @@ WMT22 `en-de` metrics (`data.metric_scores`).
 ## Tests
 
 ```bash
-python -m pytest -q                  # 48 tests, under a minute
+python -m pytest -q                  # 51 tests, under a minute
 ```
 
 ## Reproduce the paper
@@ -78,19 +80,22 @@ written by the notebooks.
 | Table 7, Q2 cost-aware comparison; Appendix Table 10, full savings | `04_test` §3 | `tab_cost.tex`, `tab_savings.tex` |
 | Table 8, whole-document active PPI | `04_test` §6 | `tab_documents.tex` |
 | Appendix Table 11, other WMT22 metrics; Table 12, coefficients | `03_predictor` | `tab_metrics.tex`, `tab_coefficients.tex` |
-| Appendix Table 14, blind native-speaker check on zh→en and en→ru | `05_human_check` | `tab_human_check.tex` |
-| Appendix Table 15, repeat-annotation transfer (WMT22 & WMT23) | `04_test` §7 | `tab_raters.tex` |
+| Appendix Table 14, blind check on zh→en, en→ru and en→el | `05_human_check` | `tab_human_check.tex` |
+| Appendix Table 15, en→el examples | `05_human_check` | `tab_examples_en_el.tex` |
+| Appendix Table 16, repeat-annotation transfer (WMT22 & WMT23) | `04_test` §7 | `tab_raters.tex` |
 | Numbers in the text | all five, `figures.save_numbers` | `results/numbers_*.json`, `paper/numbers.tex` |
 
-For the blind human check (Table 14), notebook 05 verifies the blind worksheets (`results/human_check_zh_en_blind.csv`
-and `results/human_check_en_ru_blind.csv`) and evaluates the native speakers' judgements (`results/human_check_zh_en.csv`
-and `results/human_check_en_ru.csv`), following [`docs/human_check.md`](docs/human_check.md).
+For the blind human check (Tables 14 and 15), notebook 05 draws the blind worksheets again and verifies them
+(`results/human_check_zh_en_blind.csv`, `results/human_check_en_ru_blind.csv` and `results/human_check_en_el_blind.csv`)
+and evaluates the judgements (`results/human_check_zh_en.csv`, `results/human_check_en_ru.csv` and
+`results/human_check_en_el.csv`), following [`docs/human_check.md`](docs/human_check.md). English→Greek comes from
+WMT24++ (data: `scripts/download_wmt24pp.sh`; COMET-22: `scripts/comet22_wmt24pp.py`, which needs `unbabel-comet`).
 
 ## Layout
 
 ```
 ppi_mt/          code, one module per step, each with its formula in the docstring
-   data          loader for WMT22 MQM (sealed test pairs via PPI_MT_UNSEAL) and cross-year MQM pairs
+   data          loader for WMT22 MQM (sealed test pairs via PPI_MT_UNSEAL), cross-year MQM pairs and WMT24++ en→el
    estimator     system-difference estimate (Eq. 1), variance (Eq. 2), metric error (Eq. 3), document cluster variant
    sampling      probabilities from a score, cost-matched budgets, document aggregation, savings
    signals       four label-free generic signals per segment (length, MetricAvg, MetricVar, diversity)
@@ -99,11 +104,11 @@ ppi_mt/          code, one module per step, each with its formula in the docstri
    evaluate      segment and whole-document replay, selection, document bootstrap, complementarity split
    agreement     blind human-check worksheets, Fisher and equal-length Mantel-Haenszel tests
    figures       numbers, tables and figures on their way into the paper
-tests/           pytest checks of every module (48 tests)
+tests/           pytest checks of every module (51 tests)
 notebooks/       01 select or sample · 02 cost and documents (dev) · 03 predictor and freeze ·
                  04 held-out, cross-year, cost, document and repeat evaluation · 05 blind human check
 results/         cached signals, frozen predictors, blind-check CSVs, numbers and tables behind the paper
 paper/           paper.tex, paper.pdf, custom.bib; numbers.tex, tables/ and figures/ written by the notebooks
 docs/            human_check.md (protocol of the blind check)
-scripts/         download_data.sh, wordcount.py
+scripts/         download_data.sh, download_wmt24pp.sh, comet22_wmt24pp.py, wordcount.py
 ```

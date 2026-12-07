@@ -79,23 +79,28 @@ def at_equal_length(y, group, length, width: int, n_perm: int = 20_000, seed: in
             "p exact": float(min(p_exact, 1.0))}
 
 
-def blind_sample(c: Campaign, u: np.ndarray, k: int = 15, share: float = 0.1, seed: int = 0):
+def blind_sample(c: Campaign, u: np.ndarray, k: int = 15, share: float = 0.1, seed: int = 0, shown_ok=None):
     """Build a blind evaluation worksheet for a native speaker of `c.lp`: `k` segments drawn at random from the
     top `share` of `u` and `k` from the bottom `share`, shuffled with `seed`.
 
-    Each row shows the source segment and two MT outputs chosen label-free (the highest- and lowest-COMET-22
-    systems on that segment, randomly ordered as translation_a and translation_b). Returns (blind_df, key_df):
+    Each row shows the source segment and two MT outputs chosen label-free (the systems with the highest
+    and lowest metric score on that segment, COMET-22 on WMT22, randomly ordered as translation_a and translation_b). Returns (blind_df, key_df):
     `blind_df` contains no scores, groups or system names; `key_df` maps each `id` back to `segment`, `group`,
-    `length`, `sys_a`, `sys_b`.
+    `length`, `sys_a`, `sys_b`. If `shown_ok` (N, S) is given, the two outputs are the highest- and lowest-scoring
+    among the systems marked True on that segment (used on WMT24++ en-el, where a few outputs are not Greek
+    translations at all; `data.output_ok`).
     """
     high, low = predictor.extremes(u, k=k, share=share, seed=seed)
     rng = np.random.default_rng(seed + 100)
     rows = []
     for group, indices in (("highest", high), ("lowest", low)):
         for i in indices:
-            s_hi, s_lo = int(np.argmax(c.m[i])), int(np.argmin(c.m[i]))
-            if s_hi == s_lo:
-                s_lo = (s_hi + 1) % len(c.systems)
+            ok = np.ones(len(c.systems), dtype=bool) if shown_ok is None else np.asarray(shown_ok[i], dtype=bool)
+            assert ok.sum() >= 2, f"segment {i}: fewer than two outputs can be shown"
+            scores = np.where(ok, c.m[i], np.nan)
+            s_hi, s_lo = int(np.nanargmax(scores)), int(np.nanargmin(scores))
+            if s_hi == s_lo:                              # all shown candidates score the same
+                s_lo = next(j for j in np.r_[s_hi + 1:len(ok), 0:s_hi] if ok[j])
             if rng.random() < 0.5:
                 s_a, s_b = s_hi, s_lo
             else:

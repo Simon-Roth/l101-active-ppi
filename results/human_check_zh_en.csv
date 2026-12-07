@@ -1,31 +1,31 @@
 id,hard_source,major_error,note
-1,1,1,Dense policy text; both mistranslate student policy; B omits enlistment
-2,0,0,Simple time phrase; both clear despite awkward phrasing in B
-3,1,1,Noisy liquor copy; A says white wine; B reverses subject
-4,1,1,Photo review slang; A says 15 years; B omits ending
-5,0,0,Short routine complaint; both translations accurately convey the source meaning
-6,0,0,Plain review thanks; both translations cleanly convey source meaning
-7,0,0,Stock closing phrase with typo; both convey the intended greeting
-8,1,1,Insurance jargon and idiom; B confuses policyholder and currency
-9,0,0,Plain informational sentence; both translations accurately convey olive oil acidity
-10,0,1,Plain factual news; B distorts GCC countries into one country
-11,1,1,Dense political prose; A omits Xi Jinping and breaks syntax
-12,0,1,Short routine fragment; A hallucinates modal question can I
-13,1,1,Long reply with brand; A mangles name; B drops WeChat
-14,1,1,Tech jargon and idioms; A mistranslates metaverse and breaks ending
-15,0,0,Short delivery complaint; both translations cleanly convey the source meaning
-16,0,0,Straightforward industry trend sentence; both translations are accurate and fluent
-17,1,1,Dense political jargon; A says integrate school; B distorts speeches
-18,0,1,Short plain remark; B mistranslates meaning as civilized public enemy
-19,1,1,Dense policy notice; A garbles defense; B omits final clauses
-20,1,1,Colloquial food review; A makes door eat; B says cooker
-21,1,1,Specialized biochemistry terms; A mistranslates linoleic and linolenic acids badly
-22,0,0,Simple conversational reply; both translations convey the meaning cleanly
-23,1,1,Colloquial review; B has severely broken grammar and mistranslations
-24,1,1,Publisher name and idiom; A hallucinates translated forest and moose
-25,0,0,Simple everyday statement; A drops conjunction with minor phrasing awkwardness
-26,1,1,Cosmetics spec list; A fabricates cause; B flips negative polarity
-27,1,1,Cultural pun and slang; both fail on role and idiom
-28,0,0,Straightforward factual news sentence; both translations are accurate and clear
-29,0,0,Short routine prompt; both translations accurately convey the source meaning
-30,1,1,Insurance slang metaphor; both translate naked literally; A breaks syntax
+1,1,1,A and B: 'one policy per student' mistranslated; B: the enlistment left out (hard: dense policy text)
+2,0,0,Both adequate; B phrased awkwardly
+3,1,1,A: the liquor translated as 'white wine'; B: subject and object reversed ('is enchanted by') (hard: noisy advertising text)
+4,1,1,A: '15 days' translated as '15 years'; B: the ending left out (hard: slang in a photo-shoot review)
+5,0,0,
+6,0,0,
+7,0,0,Both adequate despite a typo in the source
+8,1,1,B: 'policyholder' and the currency mistranslated (hard: insurance terms and an idiom)
+9,0,0,
+10,0,1,B: 'the Gulf Cooperation Council countries' turned into one country
+11,1,1,A: 'Xi Jinping' left out and the syntax broken (hard: dense political prose)
+12,0,1,"A: 'can I' added, turning it into a question"
+13,1,1,A: the restaurant name mistranslated; B: 'WeChat' left out (hard: long reply with a brand name)
+14,1,1,A: 'metaverse' mistranslated and the ending broken (hard: tech terms and idioms)
+15,0,0,
+16,0,0,
+17,1,1,A: 'integrate the school' instead of learning in an integrated way; B: 'important speeches' distorted (hard: dense political jargon)
+18,0,1,B: 'a civilized public enemy' instead of 'the enemy of civilisation'
+19,1,1,A: the defence against imported cases garbled; B: the final clauses left out (hard: dense policy notice)
+20,1,1,A: the door becomes the one waiting to eat; B: 'rice cooker' wrong (hard: colloquial food review)
+21,1,1,A: 'linoleic' and 'linolenic acid' badly mistranslated (hard: specialised biochemistry terms)
+22,0,0,
+23,1,1,B: grammar badly broken and several mistranslations (hard: colloquial review)
+24,1,1,A: the publisher name translated literally ('translated forest') and 'moose' made up (hard: publisher name and an idiom)
+25,0,0,Both adequate; A leaves out 'but' and is a little awkward
+26,1,1,A: causes added that are not in the source; B: 'not special-purpose cosmetics' turned into the opposite (hard: list of cosmetics specifications)
+27,1,1,A and B: the character and the idiom mistranslated (hard: cultural pun and slang)
+28,0,0,
+29,0,0,
+30,1,1,A and B: 'running naked' translated literally; A: syntax broken (hard: insurance slang metaphor)
