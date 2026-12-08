@@ -107,24 +107,26 @@ adapt? (Section~\ref{sec:cost})
 
 \section{Related work}\label{sec:related}
 
-Two lines of work are closest to ours.
+Three lines of work are closest to ours.
 
-\paragraph{Evaluation with few labels.}
-Choosing actively which test items to label biases an estimate. Active testing \citep{pmlr-v139-kossen21a} removes the bias
-by choosing at random with unequal probabilities and weighting the items, and estimates the test loss of one model.
-\citet{sawade2012active} and \citet{schnabel2016unbiased} compare two or more models in this way. Active statistical inference
-adds the model's predictions on all items and confidence intervals \citep{pmlr-v235-zrnic24a}. Outside MT, it has saved labels
-or queries in the evaluation of language models, with the same human cost for every item
-\citep{angelopoulos2025costoptimal, wang-etal-2026-human-anchored, wu2026faq}.
+\paragraph{Sampling with weights.}
+The sampling and weighting we use have been employed to evaluate models outside MT, in active testing
+\citep{pmlr-v139-kossen21a} and in comparing two or more models \citep{sawade2012active, schnabel2016unbiased}. \citet{wang-etal-2026-human-anchored} build on active statistical
+inference \citep{pmlr-v235-zrnic24a} in a way similar to ours, predicting from earlier labels where an LLM judge disagrees with
+human raters. For other uses in the evaluation of language models, we refer to \citet{angelopoulos2025costoptimal} and
+\citet{wu2026faq}.
 
-\paragraph{Cost-aware item selection.}
-\citet{zouhar-etal-2025-select} count the budget in segments in their main experiments. However, their fitted annotation
-time grows with source length. Difficulty estimates also tend to follow source length
-\citep{proietti-etal-2025-estimating}, so a strategy that prefers hard segments also prefers long ones.
-Moreover, raters score segments in the context of their document \citep{riley-etal-2024-finding}, so campaigns
-typically annotate whole documents. We therefore adapt optimum allocation under unequal unit costs
-\citep[Sec.~5.5]{cochran1977sampling} to set the sampling probabilities, and single-stage cluster sampling
-\citep[Sec.~4.2]{sarndal1992model} to sample whole documents as well.
+\paragraph{Optimum allocation.}
+In MT, annotation cost is typically counted in segments, but can also be counted in time or words.
+\citet{zouhar-etal-2025-select} count segments in their main experiments, but they also fit a model for annotation time that grows with
+source length. \citet{proietti-etal-2025-estimating} find that difficulty estimates also tend to follow source length, so a
+strategy that prefers hard segments tends to prefer long ones. This motivates us to adapt optimum allocation under unequal costs
+\citep[Sec.~5.5]{cochran1977sampling}.
+
+\paragraph{Cluster sampling.}
+Raters score segments in the context of their document \citep{riley-etal-2024-finding}, so campaigns typically annotate
+whole documents rather than single segments. This is why we adapt single-stage cluster sampling \citep[Sec.~4.2]{sarndal1992model} to also draw whole
+documents with unequal probabilities.
 
 \section{Method}\label{sec:method}
 This section sets out the design we adopt and how we measure its savings.
