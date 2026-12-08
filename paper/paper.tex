@@ -53,7 +53,7 @@ PPI++ across five MQM test sets (WMT22 to WMT24). Because it favours long segmen
 \val{min-save-generic-words} to \val{max-save-generic-words}\%. Predicting metric error per word without length restores word
 savings to \val{min-all-save-density-words} to \val{max-all-save-density-words}\% across all five test sets without negative
 segment or time savings. Extended to whole documents, active sampling still saves \val{min-all-doc-seg} to \val{max-all-doc-seg}\% in
-segments against uniform document PPI++. Repeat annotations show that human rater disagreement limits further savings.
+segments against uniform document PPI++. Repeat annotations suggest that human rater disagreement limits further savings.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -211,11 +211,9 @@ are proportional to sampling scores, scaled to the chosen budget and capped at o
 to single-stage cluster sampling of documents \citep[Secs.~4.2 and~5.7]{sarndal1992model}. Once a document (cluster) is
 picked, all of its segments are annotated in full, matching how MQM raters read documents. Each document $d$ is drawn
 independently with probability $\pi_d$ and all of its segments receive weight $1/\pi_d$. The variance sums residuals within
-each document before squaring, replacing $R_i$ by $R_d = \sum_{a<b}(\sum_{i \in d} (e_{iab} - \bar e_{ab}))^2$. Because a
-document is drawn as one unit, opposite-sign residuals within it partly cancel in the document total, which lowers the variance of the
-estimated system differences, whereas same-sign residuals add up. Ignoring
-within-document correlation gives $\mathrm{E}[R_d] = \sum_{i \in d} \mathrm{E}[R_i]$. This offers us a simple plug-in document score
-without refitting: $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$, where $c_d$ is the document's cost in segments or words.
+each document before squaring, replacing $R_i$ by $R_d = \sum_{a<b}(\sum_{i \in d} (e_{iab} - \bar e_{ab}))^2$.
+Ignoring within-document correlation of residuals gives $\mathrm{E}[R_d] = \sum_{i \in d} \mathrm{E}[R_i]$, which offers us a simple plug-in document score
+without refitting: $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$, where $c_d = \sum_{i \in d} c_i$ is the document's cost.
 
 \paragraph{Saving.} If a reference strategy reaches a precision with expected cost $C$ and another strategy reaches the same
 precision with expected cost $C'$, its \emph{saving} is $1 - C'/C$. \citeauthor{pmlr-v235-zrnic24a} measure the budget saved in
@@ -538,17 +536,15 @@ $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$. DEFF: variance of uniform document PP
 \end{table}
 
 \paragraph{Whole-document active sampling.} MQM campaigns annotate whole documents rather than single segments
-\citep{riley-etal-2024-finding}. Sampling whole documents is itself less precise. On WMT22, uniform document PPI++ has
-\val{min-doc-deff} to \val{max-doc-deff} times the variance of uniform segment PPI++ at the same number of segments (DEFF in
-Table~\ref{tab:documents}), because residuals within a document tend to have the same sign. We therefore compare
-whole-document active sampling with uniform document PPI++. Combining the generic scores into document scores
+\citep{riley-etal-2024-finding}. 
+Using the plug-in document scores
 $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$, without refitting, saves \val{min-all-doc-seg} to \val{max-all-doc-seg}\% in
-segments on all five test sets, with all intervals above zero, and less in words (\val{min-all-doc-wrd} to
+segments against uniform document PPI++ on all five test sets (Table~\ref{tab:documents}), with all intervals above zero, and less in words (\val{min-all-doc-wrd} to
 \val{max-all-doc-wrd}\%). These savings are smaller than for single segments
 because a drawn document is annotated in full, so a campaign spends
-part of its budget on the document's easy segments. A
-budget of 25\% of the segments draws few documents, so the 95\% intervals reach a coverage of only \val{min-doc-cov} to
-\val{max-doc-cov}\% in replay, and small document counts need larger budgets or $t$-intervals.
+part of its budget on the document's easy segments. Because a
+budget of 25\% of the segments draws few documents, the 95\% intervals reach a coverage of only \val{min-doc-cov} to
+\val{max-doc-cov}\% in replay, which calls for larger budgets or $t$-intervals.
 
 \paragraph{What limits further savings?} The generic predictor reaches less than half of the best possible saving based on true $R_i$ 
 (\val{en-de-save-generic} against \val{dev-a-best-saving}\% on WMT22 \EnDe). Repeat annotations
@@ -589,18 +585,25 @@ Third, publishing those sampling probabilities keeps collected annotations reusa
 
 \section{Limitations}\label{sec:limitations}
 
-First, we evaluate MQM campaigns only, using single-reference COMET-22 scores. Future work should test transfer to direct
-assessment, additional language pairs and multiple reference translations. We also limit our predictors to a log-linear
-form on four segment signals. Testing non-linear predictors or document-level signals could show whether further savings are possible. Our predictors
-also use no information about the raters, so a predictor that knows where a rater has marked errors before might close part
-of the gap to the best possible saving (Section~\ref{sec:cost}). Our blind check uses one native speaker on \val{hcheck-per-pair} segments
-per held-out pair, so future checks with multiple readers should verify both the generic and density predictors. Finally, WMT
+First, we only evaluate MQM campaigns, with single-reference COMET-22 scores, and future work should test further language
+pairs and multiple reference translations. Second, our plug-in document score ignores the correlation of residuals within a document, although this correlation
+exists: on WMT22, uniform document PPI++ has \val{min-doc-deff} to \val{max-doc-deff} times the variance of uniform segment
+PPI++ at the same number of segments (DEFF in Table~\ref{tab:documents}). Residuals within a document therefore tend to have
+the same sign, for example when the metric understates one system's advantage in the document's domain, such as social media. A model that includes
+this correlation might raise the savings of whole-document sampling.
+Third, our predictors
+use no information about the raters, so a predictor that knows where a rater has marked errors in past campaigns might close part
+of the gap to the best possible saving (Section~\ref{sec:cost}). Such a predictor would, however, rely on raters keeping their
+past patterns, which may change across campaigns. 
+Fourth, our blind check uses one native speaker on \val{hcheck-per-pair} segments
+per held-out pair, so future checks with multiple readers should verify both the generic and density predictors. Fifth, WMT
 MQM omits annotation times, so future campaigns should record real document rating times. They can then be placed directly into $c_d$, building on our findings.
 
-Second, our design targets unbiased system differences with valid confidence intervals. Deterministic selection by MetricVar ranks systems
-better than every sampling strategy in \val{sel-var-ranks-better} of \val{sel-var-ranks-cases} WMT22 cases (Table~\ref{tab:replay}), because selecting
-high-variance segments amplifies small differences, which determine a ranking. However, this comes at the cost of bias and broken intervals. Choosing between active sampling and
-selection therefore also depends on whether a campaign needs unbiased estimates with intervals or only a system ranking.
+Finally, our design targets unbiased system differences with valid confidence intervals, not primarily the best ranking. Deterministic
+selection by MetricVar ranks systems better than every sampling strategy in \val{sel-var-ranks-better} of
+\val{sel-var-ranks-cases} WMT22 cases (Table~\ref{tab:replay}), because selecting high-variance segments amplifies small
+differences, which determine a ranking. However, this comes at the cost of bias and broken intervals. Choosing between active sampling and
+selection therefore depends on whether a campaign needs unbiased estimates with intervals or only a system ranking.
 
 %TC:ignore
 \section*{Acknowledgements}
