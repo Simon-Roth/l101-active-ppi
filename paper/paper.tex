@@ -57,10 +57,6 @@ segments against uniform document PPI++. Repeat annotations suggest that human r
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
-MT systems can be evaluated by automatic metrics, which are cheap, or by human raters, who are
-more reliable but expensive. An evaluation must therefore decide which outputs humans rate and how to combine their ratings
-with the \emph{metric scores}.
-
 In the Multidimensional Quality Metrics (MQM) protocol
 \citep{lommel-etal-2014-mqm, freitag-etal-2021-experts}, the \emph{human score} of a translation is the negative
 sum of the penalties of the errors a trained rater marks in it. Because annotation is expensive, a campaign
@@ -75,8 +71,9 @@ The first is to \emph{select}: each segment gets a \emph{utility} based on estim
 with the highest utility are annotated and averaged \citep{zouhar-etal-2025-select}. WMT25 annotated the
 half of its test set whose translations differed most \citep{kocmi-etal-2025-findings}, though averages over unusual segments
 are biased \citep{zouhar-etal-2025-select}. The second is to \emph{sample uniformly and correct with a metric}.
-\citet{gao-etal-2026-metrics} correct a uniform random sample with scores from a metric such
-as COMET-22 \citep{rei-etal-2022-comet}, using prediction-powered inference
+\citet{gao-etal-2026-metrics} correct a uniform random sample with the \emph{metric scores} of an
+automatic metric such as COMET-22 \citep{rei-etal-2022-comet}, which are cheap to compute for every
+segment, using prediction-powered inference
 \citep[PPI++;][]{angelopoulos2023ppi, angelopoulos2023ppipp}. We call this design
 \emph{uniform PPI++}. A uniform sample, however, spends as many annotations where the metric is right as where it is wrong.
 
@@ -110,16 +107,17 @@ adapt? (Section~\ref{sec:cost})
 Three lines of work are closest to ours.
 
 \paragraph{Sampling with weights.}
-The sampling and weighting we use have been employed to evaluate models outside MT, in active testing
-\citep{pmlr-v139-kossen21a} and in comparing two or more models \citep{sawade2012active, schnabel2016unbiased}. \citet{wang-etal-2026-human-anchored} build on active statistical
+The sampling and weighting we use have been employed to evaluate models outside MT: to estimate the
+test loss of one model, in active testing \citep{pmlr-v139-kossen21a}, and to compare two or more
+models \citep{sawade2012active, schnabel2016unbiased}. \citet{wang-etal-2026-human-anchored} build on active statistical
 inference \citep{pmlr-v235-zrnic24a} in a way similar to ours, predicting from earlier labels where an LLM judge disagrees with
 human raters. For other uses in the evaluation of language models, we refer to \citet{angelopoulos2025costoptimal} and
 \citet{wu2026faq}.
 
 \paragraph{Optimum allocation.}
-In MT, annotation cost is typically counted in segments, but can also be counted in time or words.
-\citet{zouhar-etal-2025-select} count segments in their main experiments, but they also fit a model for annotation time that grows with
-source length. \citet{proietti-etal-2025-estimating} find that difficulty estimates also tend to follow source length, so a
+In MT, annotation cost is typically counted in segments.
+\citet{zouhar-etal-2025-select} do the same in their main experiments, but also fit a model for annotation time that grows with
+source length. \citet{proietti-etal-2025-estimating} find that difficulty estimates tend to follow source length, so a
 strategy that prefers hard segments tends to prefer long ones. This motivates us to adapt optimum allocation under unequal costs
 \citep[Sec.~5.5]{cochran1977sampling}.
 
@@ -155,7 +153,7 @@ probably is as well, and the \emph{metric correction}, the second term, raises t
 
 We fit the slope on each \emph{draw} (one random sample of segments), as in PPI++ \citep{angelopoulos2023ppipp} and
 \citet{gao-etal-2026-metrics}, because MQM points per COMET-22 unit differs across pairs
-(\val{en-de-lambda} on \EnDe{} and \val{zh-en-lambda} on \ZhEn). One weighted least-squares slope of human on metric differences, pooled across all pairs of systems, serves all of them
+(e.g., \val{en-de-lambda} on \EnDe{} and \val{zh-en-lambda} on \ZhEn). One weighted least-squares slope of human on metric differences, pooled across all pairs of systems, serves all of them
 \citep[as in PPI++;][Prop.~2]{angelopoulos2023ppipp}. \citeauthor{pmlr-v235-zrnic24a}
 divide the weighted sum by $N$ (their Eq.~1). Dividing by the sum of weights often lowers variance
 (\citealp[Sec.~5.7]{sarndal1992model}; \citealp[Sec.~2.2]{datta2025ppi}), because the drawn sample size varies from draw to
@@ -204,7 +202,7 @@ within each test set and mapped to standard normal quantiles), allowing transfer
 cost $c_i$, we test two cost-aware predictors, with cost proportional to length ($c_i = \mathrm{length}_i$). The \emph{cost-divided predictor} sets $u_i / \sqrt{c_i}$ directly from the
 generic score. The \emph{density predictor} fits Eq.~\ref{eq:predictor} to metric error per word $R_i / c_i$ using only the three
 length-free signals (Table~\ref{tab:signals}), estimating $\sqrt{\mathrm{E}[R_i / c_i \mid x_i]}$ without length. Probabilities
-are proportional to sampling scores, scaled to the chosen budget and capped at one.
+are proportional to sampling scores, scaled to the chosen budget and capped at one. 
 
 \paragraph{Whole-document sampling.} To match campaigns that annotate whole documents
 \citep{freitag-etal-2021-experts, riley-etal-2024-finding}, Eq.~\ref{eq:estimate} and Eq.~\ref{eq:variance} extend directly
@@ -219,8 +217,7 @@ without refitting: $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$, where $c_d = \sum_
 precision with expected cost $C'$, its \emph{saving} is $1 - C'/C$. \citeauthor{pmlr-v235-zrnic24a} measure the budget saved in
 the same way, by the average width of the confidence interval for a single quantity. Our precision is the summed variance of the estimates over all pairs of
 systems. Section~\ref{sec:results} counts cost in annotated segments ($c_i = 1$), as earlier work does
-\citep{zouhar-etal-2025-select}. Section~\ref{sec:cost} counts cost in estimated annotation time and in source words, and
-applies the same definition to documents. On a fully annotated test set every residual is known, so we compute the variance
+\citep{zouhar-etal-2025-select}. Section~\ref{sec:cost} counts cost in estimated annotation time and in source words. On a fully annotated test set every residual is known, so we compute the variance
 from Eq.~\ref{eq:variance} directly instead of simulating draws. We find by bisection the budget at which a strategy reaches the precision of the reference strategy.
 
 \section{Experimental setup}\label{sec:setup}
@@ -360,7 +357,7 @@ Then it reports segment savings on WMT22 and across years, explains why the pred
 unbiased and Eq.~\ref{eq:variance} matches their actual variance. The replay confirms both for all five sampling strategies on
 WMT22 (Table~\ref{tab:replay}). Across all three pairs and both budgets, 95\% interval coverage lies between
 \val{sampling-cov-min} and \val{sampling-cov-max}\%. Root mean squared bias over system pairs averages \val{bias-mean}\% of
-RMSE and reaches at most \val{bias-max}\%, where replay noise alone gives \val{bias-noise}\%. Empirical mean squared
+RMSE and reaches at most \val{bias-max}\%, close to the \val{bias-noise}\% that replay noise alone gives. Empirical mean squared
 error is \val{formula-min} to \val{formula-max} times the variance predicted by Eq.~\ref{eq:variance}.
 
 \paragraph{Selection.} Deterministic selection (strategies 3 and 4) is biased \citep{zouhar-etal-2025-select}, so we leave it
@@ -396,8 +393,8 @@ PPI++ than diversity or MetricVar alone (Figure~\ref{fig:savings}). On WMT22 it 
 \val{en-ru-save-generic-hi}]. This matches in-pair cross-fitting on both held-out pairs (\val{zh-en-inpair-generic}\% and
 \val{en-ru-inpair-generic}\%). \EnDe{} and \EnRu{} translate the same English segments, yet social-media segments hold \val{en-de-social-r}\% of summed
 $R_i$ on \EnDe{} and \val{en-ru-social-r}\% on \EnRu{} (Appendix, Table~\ref{tab:picks}). The predictor fitted on \EnDe{}
-still saves about as much on \EnRu, so it carries over to another target language even though the metric errs on other
-segments. Applied unchanged across years, it saves \val{wmt23-he-en-save-generic}\%
+still saves about as much on \EnRu, so it carries over to another target language even though the metric error
+is distributed differently. Applied unchanged across years, it saves \val{wmt23-he-en-save-generic}\%
 [\val{wmt23-he-en-save-generic-lo}, \val{wmt23-he-en-save-generic-hi}] on WMT23 \HeEn{} (where MetricVar alone saves
 nothing: \val{wmt23-he-en-save-metricvar}\%) and \val{wmt24-ja-zh-save-generic}\% [\val{wmt24-ja-zh-save-generic-lo},
 \val{wmt24-ja-zh-save-generic-hi}] on paragraph-level WMT24 \JaZh.
@@ -412,16 +409,16 @@ while the correction saves \val{min-quarter-correction-only-saving} to \val{max-
 
 They complement each other because each draws on different information. The correction draws on how well metric
 differences predict human differences within a segment. This is measured by the saving ratios (\val{zh-en-ppsr} to
-\val{en-de-ppsr} on WMT22, Table~\ref{tab:data}), which are small, so the correction removes only a small part of
-$R_i$. On \EnDe, summed $R_i$ with the correction is still \val{dev-r-share-nometric}\% of summed $R_i$ without it
-($\lambda = 0$), and the order of segments by $R_i$ barely changes (rank correlation \val{dev-r-rank-nometric}).
-Most of $R_i$ is therefore the spread of the human scores. Since an error-free translation scores zero, human scores can
-only differ where errors are made. Active sampling gains mostly by finding these \emph{hard} segments, and it can largely
+\val{en-de-ppsr} on WMT22, Table~\ref{tab:data}). As they are small, the correction removes only a small part of
+$R_i$, and on \EnDe, summed $R_i$ with the correction is still \val{dev-r-share-nometric}\% of summed $R_i$ without it
+($\lambda = 0$). The order of segments by $R_i$ also barely changes (rank correlation \val{dev-r-rank-nometric}).
+Most of $R_i$ is therefore the spread of the human scores, which can only arise where raters mark errors.
+Active sampling gains mostly by finding these \emph{hard} segments, and it can largely
 find them without the metric. Sampling by length and diversity alone, without the correction, saves
 \val{min-quarter-sampling-no-metric-saving} to \val{max-quarter-sampling-no-metric-saving}\% against strategy 1 at the
 25\% budget. The metric is nevertheless useful for sampling too. COMET-22 correlates with a segment's mean human score at
 \val{min-corr-across} to \val{max-corr-across}, so a low mean metric score marks a hard segment, which is what MetricAvg
-uses. Adding MetricAvg and MetricVar to the sampling scores saves a further \val{min-quarter-metric-added} to
+uses. Adding MetricAvg and MetricVar to the sampling scores thus saves a further \val{min-quarter-metric-added} to
 \val{max-quarter-metric-added} points.
 
 \begin{table*}[t]
@@ -511,8 +508,7 @@ the generic predictor. Nevertheless, this word saving comes at a loss under segm
 error grows sub-linearly with length (Poisson slope $\alpha = \val{dev-length-exponent}$ on $\log \mathrm{length}_i$
 controlling for the other signals), so doubling length less than doubles $R_i$. Dividing the generic score by
 $\sqrt{\mathrm{length}_i}$ therefore flips the bias towards short segments (\val{dev-drawn-words-div} words
-on \EnDe{} against \val{dev-mean-words} uniform), and it loses the segment and time savings of the generic predictor: they are close to or below zero on
-four of five test sets and clearly negative only on WMT23 \HeEn.
+on \EnDe{} against \val{dev-mean-words} uniform), and it loses the segment and time savings of the generic predictor (Table~\ref{tab:cost}).
 
 We propose the density predictor, which avoids trading one length bias for the opposite one. Fitted on \EnDe{} to metric error per word
 $R_i / \mathrm{length}_i$ using only MetricAvg, MetricVar and diversity (all positive weights; Appendix,
@@ -523,14 +519,14 @@ interval above zero (Table~\ref{tab:cost}), matching in-pair cross-fitting on bo
 In words it beats MetricVar
 beyond noise on four of five test sets and matches it on \EnRu{} (Figure~\ref{fig:cost}). Unlike the cost-divided predictor, it never turns negative
 under any of the three cost models.
-When the split between fixed
-overhead and reading time is unknown, the density predictor is therefore the safer default.
+When the cost model of a campaign is unknown, the density predictor is therefore the safer default.
+
 
 \begin{table}[tb]
 \centering\small
 \setlength{\tabcolsep}{2.6pt}
 \resizebox{\columnwidth}{!}{\input{tables/tab_documents}}
-\caption{Whole-document active PPI against uniform document PPI++ at the 25\% budget using zero-refitting plug-in scores
+\caption{Whole-document active sampling against uniform document PPI++ at the 25\% budget using zero-refitting plug-in scores
 $u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$. DEFF: variance of uniform document PPI++ over uniform segment PPI++
 ($\sum_d R_d / \sum_i R_i$).}\label{tab:documents}
 \end{table}
@@ -566,30 +562,28 @@ Efficiency thus shifts from the sampling towards the metric correction.
 We adapted active statistical inference to compare MT systems and tested it by replay on five MQM test sets across three WMT
 years.
 
-For Q1, active sampling stays nearly unbiased and needs \val{min-save-generic} to \val{max-save-generic}\% fewer segments than uniform PPI++ on
-WMT22, and \val{wmt23-he-en-save-generic} and \val{wmt24-ja-zh-save-generic}\% fewer on WMT23 \HeEn{} and WMT24 \JaZh. The
+For Q1, active sampling stays nearly unbiased and needs \val{min-all-save-generic} to \val{max-all-save-generic}\% fewer segments than uniform PPI++
+across all five test sets. The
 metric correction and active sampling complement each other because they draw on different information.
 
 For Q2, the saving of the generic predictor drops to \val{min-save-generic-words} to \val{max-save-generic-words}\% under word cost on
-WMT22 because it favours long segments. The density predictor restores word savings to \val{min-save-density-words} to
-\val{max-save-density-words}\% on WMT22 (\val{wmt23-he-en-save-density-words} and \val{wmt24-ja-zh-save-density-words}\%
-across years). It also avoids the negative segment and time
-savings of the cost-divided predictor across all five test sets. Whole-document sampling still saves \val{min-all-doc-seg} to
+WMT22 because it favours long segments. The density predictor restores word savings to \val{min-all-save-density-words} to
+\val{max-all-save-density-words}\% across all five test sets. It also avoids the negative segment and time
+savings of the cost-divided predictor. Whole-document sampling still saves \val{min-all-doc-seg} to
 \val{max-all-doc-seg}\% in segments against uniform document PPI++ (\val{min-all-doc-wrd} to \val{max-all-doc-wrd}\% in words).
 
 In practice, our results suggest three steps for MT evaluation campaigns that report system differences with confidence
 intervals. First, turning existing utilities into sampling probabilities removes WMT25's selection bias while still saving
-annotations. Second, using the density predictor guards against length confounding when exact annotation times are unknown.
+annotations. Second, using the density predictor guards against length confounding when the cost model of a campaign is unknown.
 Third, publishing those sampling probabilities keeps collected annotations reusable for later meta-evaluation
 \citep[e.g.,][]{lavie-etal-2025-findings}.
 
 \section{Limitations}\label{sec:limitations}
 
-First, we only evaluate MQM campaigns, with single-reference COMET-22 scores, and future work should test further language
-pairs and multiple reference translations. Second, our plug-in document score ignores the correlation of residuals within a document, although this correlation
+First, our scope is limited to MQM campaigns with single-reference COMET-22 scores. Future work
+should test other annotation protocols, further language pairs and multiple reference translations. Second, our plug-in document score ignores the correlation of residuals within a document, although this correlation
 exists: on WMT22, uniform document PPI++ has \val{min-doc-deff} to \val{max-doc-deff} times the variance of uniform segment
-PPI++ at the same number of segments (DEFF in Table~\ref{tab:documents}). Residuals within a document therefore tend to have
-the same sign, for example when the metric understates one system's advantage in the document's domain, such as social media. A model that includes
+PPI++ at the same number of segments (DEFF in Table~\ref{tab:documents}). A model that includes
 this correlation might raise the savings of whole-document sampling.
 Third, our predictors
 use no information about the raters, so a predictor that knows where a rater has marked errors in past campaigns might close part
