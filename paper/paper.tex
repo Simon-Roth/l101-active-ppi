@@ -282,8 +282,8 @@ independent raters.
 All three WMT22 sets contain single-sentence segments across four text domains (conversation, e-commerce, news and social).
 Within WMT22, \EnDe{} and \EnRu{} translate the exact same \val{en-de-segments} English source segments
 across the same \val{en-de-docs} documents, whereas \ZhEn{} has separate sources and a different domain mix. To test transfer
-across campaign years, language families and segment lengths, we also evaluate the WMT22 \EnDe{} predictors unchanged on two
-later MQM test sets with COMET-22 scores. These are WMT23 \HeEn{}, whose segments are single sentences from news and user reviews
+across campaign years, language families and segment lengths, we also evaluate the WMT22 \EnDe{} predictors unchanged on one
+later MQM test set with COMET-22 scores per year from a language pair absent from WMT22: WMT23 \HeEn{}, whose segments are single sentences from news and user reviews
 \citep{freitag-etal-2023-results}, and WMT24 \JaZh{}, whose segments are whole paragraphs from literary, news and speech texts
 \citep{freitag-etal-2024-llms}.
 
@@ -504,11 +504,10 @@ Dividing the generic score by $\sqrt{\mathrm{length}_i}$ (cost-divided predictor
 \val{en-de-costdiv-over-gen-words} [\val{en-de-costdiv-over-gen-words-lo}, \val{en-de-costdiv-over-gen-words-hi}],
 \val{zh-en-costdiv-over-gen-words} [\val{zh-en-costdiv-over-gen-words-lo}, \val{zh-en-costdiv-over-gen-words-hi}] and
 \val{en-ru-costdiv-over-gen-words} [\val{en-ru-costdiv-over-gen-words-lo}, \val{en-ru-costdiv-over-gen-words-hi}] points to WMT22 word savings over
-the generic predictor. Nevertheless, this word saving comes at a loss under segment and time cost. On the development pair \EnDe, expected metric
-error grows sub-linearly with length (Poisson slope $\alpha = \val{dev-length-exponent}$ on $\log \mathrm{length}_i$
-controlling for the other signals), so doubling length less than doubles $R_i$. Dividing the generic score by
-$\sqrt{\mathrm{length}_i}$ therefore flips the bias towards short segments (\val{dev-drawn-words-div} words
-on \EnDe{} against \val{dev-mean-words} uniform), and it loses the segment and time savings of the generic predictor (Table~\ref{tab:cost}).
+the generic predictor. Nevertheless, this word saving comes at a loss under segment and time cost across all five test sets (Table~\ref{tab:cost}).
+Because expected metric error grows sub-linearly with length on \EnDe{} (Poisson slope $\alpha = \val{dev-length-exponent}$ on $\log \mathrm{length}_i$
+controlling for the other signals) and the generic predictor enters length as normal scores, dividing its score by raw $\sqrt{\mathrm{length}_i}$
+over-penalises long segments on every test set (\val{dev-drawn-words-div} against \val{dev-mean-words} words on \EnDe), flipping the bias towards short segments.
 
 We propose the density predictor, which avoids trading one length bias for the opposite one. Fitted on \EnDe{} to metric error per word
 $R_i / \mathrm{length}_i$ using only MetricAvg, MetricVar and diversity (all positive weights; Appendix,
@@ -527,14 +526,14 @@ When the cost model of a campaign is unknown, the density predictor is therefore
 \setlength{\tabcolsep}{2.6pt}
 \resizebox{\columnwidth}{!}{\input{tables/tab_documents}}
 \caption{Whole-document active sampling against uniform document PPI++ at the 25\% budget using zero-refitting plug-in scores
-$u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$. DEFF: variance of uniform document PPI++ over uniform segment PPI++
+$u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$ with generic segment scores $u_i$. DEFF: variance of uniform document PPI++ over uniform segment PPI++
 ($\sum_d R_d / \sum_i R_i$).}\label{tab:documents}
 \end{table}
 
 \paragraph{Whole-document active sampling.} MQM campaigns annotate whole documents rather than single segments
 \citep{riley-etal-2024-finding}. 
 Using the plug-in document scores
-$u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$, without refitting, saves \val{min-all-doc-seg} to \val{max-all-doc-seg}\% in
+$u_d = \sqrt{\sum_{i \in d} u_i^2 / c_d}$ with the generic segment scores $u_i$, without refitting, saves \val{min-all-doc-seg} to \val{max-all-doc-seg}\% in
 segments against uniform document PPI++ on all five test sets (Table~\ref{tab:documents}), with all intervals above zero, and less in words (\val{min-all-doc-wrd} to
 \val{max-all-doc-wrd}\%). These savings are smaller than for single segments
 because a drawn document is annotated in full, so a campaign spends
@@ -691,10 +690,10 @@ domain shares of segments and summed $R_i$.}\label{tab:picks}
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \input{tables/tab_human_check}
-\caption{Blind check by native speakers on WMT22 \ZhEn{} and \EnRu{} and on WMT24++ \EnEl{} (\val{hcheck-per-pair} shuffled segments per pair:
+\caption{Blind check on WMT22 \ZhEn{} and \EnRu{} and on WMT24++ \EnEl{} (\val{hcheck-per-pair} shuffled segments per pair:
 \val{hcheck-per-group} from the highest tenth and \val{hcheck-per-group} from the lowest tenth of generic sampling scores,
-each shown with two anonymised system outputs; protocol in \texttt{docs/human\_check.md}). Difficult source: idioms, specialised terms or missing context. Diff.: highest minus lowest tenth (points). $p$: two-sided Fisher exact test.
-Eq.-len.\ $p$: exact Mantel--Haenszel test stratified in bins of 5 words (English) or 15 characters (Chinese). MQM agr.\ and
+each shown with the highest- and lowest-COMET-22 system outputs in random order, filtered by \texttt{data.output\_ok} on \EnEl; protocol in \texttt{docs/human\_check.md}). On WMT22, one native speaker gave both judgements together in person while viewing the two outputs; on \EnEl, a native speaker judged major errors alone and we judged source difficulty, both blind. Difficult source: idioms, specialised terms or missing context. Diff.: highest minus lowest tenth (points). $p$: two-sided Fisher exact test.
+Eq.-len.\ $p$: exact Mantel--Haenszel test stratified in bins of 5 words (English) or 15 characters (Chinese), using only bins shared by both tenths (4 highest and 5 lowest on \ZhEn, 6 and 6 on \EnRu, 9 and 14 on \EnEl). MQM agr.\ and
 $\pi$: observed agreement and Scott's $\pi$ \citep{scott1955reliability} against whether MQM marked a major error in either
 shown translation, not available for \EnEl, which has no MQM ratings.}\label{tab:human-check}
 \end{table*}
